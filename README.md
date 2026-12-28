@@ -35,6 +35,19 @@ stack without living inside it.
   - `route-policy.v1.json` — catalog-sweep tool→route→class policy generated
     from the upstream tool catalog. Each contract carries a `sync` note;
     refresh the route policy with `scripts/refresh-route-policy-contract.sh`.
+  - `e2e-prebuilt-images.v1.json` — allowlist for the GitHub Actions
+    prebuilt path in `scripts/ci/compose.sh`: any digest-pinned
+    `ghcr.io/eshu-hq/*@sha256:<64hex>` image plus the explicitly reviewed
+    infra images the deploy E2E compose renders (`postgres:18-alpine`,
+    digest-pinned `neo4j:2026-community`). Bare/tag-only GHCR images,
+    unapproved Docker Hub images, and local builds fail closed before
+    Compose runs (teardown `down` excepted).
+  - `mock-idp-fidelity.v1.json` — exact endpoint paths, HTTP status
+    codes, and JSON/XML/claim keys the upstream connectors and verifiers
+    expect from `mock-github`, `mock-oidc-idp`, and `mock-saml-idp`
+    (pinned against `eshu-hq/eshu@a016ad4f7b`). The Go contract tests in
+    each `cmd/mock-*/server_test.go` load it and assert the live handlers
+    satisfy every entry, so mock drift fails the test.
   - `tools.generated.snapshot.json` — vendored byte-exact copy of the pinned
     upstream tool catalog artifact
     (`go/internal/apicontract/toolcatalog/tools.generated.json` in
@@ -55,6 +68,7 @@ go vet ./... && go test -race ./...   # mock IdP Go unit tests
 npm ci
 npm run typecheck   # tsc -p e2e/tsconfig.json
 npm test            # vitest run (e2e/**/*.test.ts)
+bash scripts/test-ci-image-compose.sh
 bash scripts/test-run-auth-e2e.sh
 bash scripts/test-verify-auth-mcp-e2e-manifest.sh
 bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh

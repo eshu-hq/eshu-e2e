@@ -9,7 +9,6 @@ FROM --platform=$BUILDPLATFORM ${ESHU_GO_IMAGE} AS builder
 COPY --from=xx /usr/bin/xx-* /usr/bin/
 ARG TARGETPLATFORM
 ARG ESHU_VERSION=dev
-ARG SOURCE_DATE_EPOCH
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN GONOSUMDB='*' GONOSUMCHECK='*' go mod download

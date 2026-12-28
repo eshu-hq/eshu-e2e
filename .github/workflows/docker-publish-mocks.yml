@@ -45,11 +45,14 @@ jobs:
             ESHU_VERSION=sha-${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.component }}
 
-  # Non-PR builds publish immutable-by-digest multi-arch images. The
-  # runtime stage is rebuilt uncached (no-cache-filters) and stamped with
-  # the commit's SOURCE_DATE_EPOCH so rebuilds of one commit reproduce;
-  # SLSA provenance is attached via attest-build-provenance, so BuildKit's
-  # own provenance attestation stays off (provenance: false).
+  # Non-PR builds publish multi-arch images that downstream pins by
+  # digest. The runtime stage is rebuilt uncached (no-cache-filters) so
+  # each publish intentionally resolves fresh patched Alpine packages
+  # against the Dockerfiles' >= security floors — rebuilds of one commit
+  # are therefore NOT bit-for-bit reproducible, and consumers must pin
+  # the published digest. SLSA provenance is attached via
+  # attest-build-provenance, so BuildKit's own provenance attestation
+  # stays off (provenance: false).
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -67,9 +70,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Compute SOURCE_DATE_EPOCH from the head commit
-        id: source-date
-        run: echo "epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -96,7 +96,6 @@ jobs:
             ghcr.io/eshu-hq/${{ matrix.component }}:latest
           build-args: |
             ESHU_VERSION=sha-${{ github.sha }}
-            SOURCE_DATE_EPOCH=${{ steps.source-date.outputs.epoch }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
       - name: Attest build provenance

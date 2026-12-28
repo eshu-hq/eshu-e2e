@@ -229,4 +229,36 @@ for script in run-auth-e2e.sh run-auth-mcp-e2e.sh; do
   fi
 done
 
+# Prebuilt contract under GitHub Actions (eshu-e2e#4 reviewd threads 1-2):
+# scripts/ci/compose.sh must reject a temp stack naming an unapproved
+# Docker Hub or tag-only GHCR image, and accept the pinned shapes. Needs a
+# real `docker compose config` (no daemon); skipped explicitly without it.
+# scripts/test-ci-image-compose.sh covers the same gate hermetically.
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  prebuilt_dir="$(mktemp -d)"
+  digest="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  printf 'services:\n  eshu:\n    image: ghcr.io/eshu-hq/eshu:main@sha256:%s\n  postgres:\n    image: postgres:18-alpine\n' "$digest" >"$prebuilt_dir/good.yaml"
+  if ! GITHUB_ACTIONS=true env -u ESHU_REPO_ROOT -u ESHU_GO_ROOT -u ESHU_CI_IMAGES \
+    bash "$repo_root/scripts/ci/compose.sh" -p eshu-e2e-prebuilt-good -f "$prebuilt_dir/good.yaml" -- config >/dev/null; then
+    echo "FAIL: compose.sh rejected a digest-pinned prebuilt stack under GITHUB_ACTIONS=true" >&2
+    exit 1
+  fi
+  for bad_image in 'redis:latest' 'ghcr.io/eshu-hq/eshu:latest' 'ghcr.io/eshu-hq/eshu'; do
+    printf 'services:\n  badsvc:\n    image: %s\n' "$bad_image" >"$prebuilt_dir/bad.yaml"
+    if out="$(GITHUB_ACTIONS=true env -u ESHU_REPO_ROOT -u ESHU_GO_ROOT -u ESHU_CI_IMAGES \
+      bash "$repo_root/scripts/ci/compose.sh" -p eshu-e2e-prebuilt-bad -f "$prebuilt_dir/bad.yaml" -- config 2>&1)"; then
+      echo "FAIL: compose.sh accepted unapproved image $bad_image under GITHUB_ACTIONS=true" >&2
+      exit 1
+    fi
+    if ! printf '%s\n' "$out" | grep -Fq 'badsvc'; then
+      echo "FAIL: rejection of $bad_image did not name badsvc: $out" >&2
+      exit 1
+    fi
+  done
+  rm -rf "$prebuilt_dir"
+  echo "prebuilt contract: compose.sh accepts pinned images and rejects unapproved ones under GITHUB_ACTIONS=true"
+else
+  echo "SKIP: prebuilt contract render check (no real docker compose available)"
+fi
+
 echo "PASS: run-auth-e2e.sh contract checks passed"

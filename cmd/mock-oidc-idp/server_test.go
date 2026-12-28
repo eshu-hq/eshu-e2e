@@ -5,10 +5,12 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -343,5 +345,100 @@ func TestMockOIDCIDPTokenRejectsRedirectURIMismatch(t *testing.T) {
 	defer func() { _ = tokenResp.Body.Close() }()
 	if tokenResp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("token status = %d, want %d", tokenResp.StatusCode, http.StatusBadRequest)
+	}
+}
+
+// TestMockOIDCIDPSatisfiesFidelityContract asserts every mock-oidc-idp
+// entry in contracts/mock-idp-fidelity.v1.json against the live handlers.
+func TestMockOIDCIDPSatisfiesFidelityContract(t *testing.T) {
+	t.Parallel()
+	ts, srv := newTestServer(t, ServerConfig{Identity: defaultIdentity()})
+	seen := map[string]bool{}
+	for _, ep := range loadOIDCFidelity(t) {
+		seen[ep.ID] = true
+		switch ep.ID {
+		case "discovery", "jwks":
+			resp, err := http.Get(ts.URL + ep.Path) //nolint:noctx // test-only synchronous fetch
+			if err != nil {
+				t.Fatalf("GET %s: %v", ep.Path, err)
+			}
+			var doc map[string]any
+			if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+				t.Fatalf("%s: decode: %v", ep.ID, err)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != ep.Status {
+				t.Fatalf("%s status = %d, want %d", ep.ID, resp.StatusCode, ep.Status)
+			}
+			for _, key := range ep.JSONKeys {
+				if _, ok := doc[key]; !ok {
+					t.Fatalf("%s %s: missing contract key %q in %v", ep.ID, ep.Path, key, doc)
+				}
+			}
+			if ep.ID == "discovery" && doc["issuer"] != srv.issuer {
+				t.Fatalf("discovery issuer = %v, want %v", doc["issuer"], srv.issuer)
+			}
+		case "authorize":
+			if authorizeOIDCCode(t, ts) == "" {
+				t.Fatal("authorize returned no code")
+			}
+		case "token_ok":
+			status, body := postOIDCToken(t, ts, authorizeOIDCCode(t, ts))
+			if status != ep.Status {
+				t.Fatalf("%s status = %d, want %d", ep.ID, status, ep.Status)
+			}
+			for _, key := range ep.JSONKeys {
+				if v, ok := body[key]; !ok || v == "" || v == nil {
+					t.Fatalf("%s: missing/empty contract key %q in %v", ep.ID, key, body)
+				}
+			}
+			idToken, _ := body["id_token"].(string)
+			parts := strings.Split(idToken, ".")
+			if len(parts) != 3 {
+				t.Fatalf("id_token is not a JWT: %q", idToken)
+			}
+			payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+			if err != nil {
+				t.Fatalf("decode id_token payload: %v", err)
+			}
+			var claims map[string]any
+			if err := json.Unmarshal(payload, &claims); err != nil {
+				t.Fatalf("decode id_token claims: %v", err)
+			}
+			for _, claim := range ep.IDTokenClaims {
+				if _, ok := claims[claim]; !ok {
+					t.Fatalf("id_token missing contract claim %q in %v", claim, claims)
+				}
+			}
+			if claims["iss"] != srv.issuer || claims["sub"] != "member-user-1" || claims["email"] != "member.user@example.test" {
+				t.Fatalf("unexpected id_token claims: %v", claims)
+			}
+		case "token_bad_code":
+			status, _ := postOIDCToken(t, ts, "does-not-exist")
+			if status != ep.Status {
+				t.Fatalf("%s status = %d, want %d", ep.ID, status, ep.Status)
+			}
+		default:
+			t.Fatalf("unhandled fidelity endpoint id %q: extend this test", ep.ID)
+		}
+	}
+	for _, want := range []string{"discovery", "authorize", "token_ok", "token_bad_code", "jwks"} {
+		if !seen[want] {
+			t.Fatalf("fidelity contract is missing endpoint %q", want)
+		}
+	}
+}
+
+func TestMockOIDCIDPDoubleRedeemReturns400(t *testing.T) {
+	t.Parallel()
+	ts, _ := newTestServer(t, ServerConfig{Identity: defaultIdentity()})
+	code := authorizeOIDCCode(t, ts)
+	status, first := postOIDCToken(t, ts, code)
+	if status != http.StatusOK || first["access_token"] == nil || first["id_token"] == nil {
+		t.Fatalf("first exchange = %d %v, want 200 with tokens", status, first)
+	}
+	status, _ = postOIDCToken(t, ts, code)
+	if status != http.StatusBadRequest {
+		t.Fatalf("second exchange status = %d, want 400", status)
 	}
 }

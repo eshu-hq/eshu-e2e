@@ -1,0 +1,27 @@
+{
+  "$schema_note": "Pinned allowlist for the GitHub Actions prebuilt path in scripts/ci/compose.sh (ESHU_REPO_ROOT unset, ESHU_CI_IMAGES != 1). Every rendered service image must either match ghcr_digest_pinned_pattern or appear verbatim in approved_infra_images; anything else (bare/tag-only GHCR, unapproved Docker Hub images, local builds, missing images) fails closed before Compose runs. This repo never reads the deploy checkout at test time; the strings below are the reviewed pin.",
+  "version": 1,
+  "sync": "Refresh: in an eshu-deploy checkout, render compose/docker-compose.e2e.yaml (ESHU_DEPLOY_CHECKOUT=<checkout> plus the runners' ESHU_E2E_OIDC_STATIC_* fixtures, `docker compose -f compose/docker-compose.e2e.yaml config --format json`) and confirm every rendered image is either a digest-pinned ghcr.io/eshu-hq/* image or still listed verbatim in approved_infra_images (verify the infra strings against compose/docker-compose.yaml and compose/docker-compose.neo4j.yml, which the e2e file extends). Review the diff like any fixture change; never widen the pattern to admit tag-only images.",
+  "source": {
+    "repo": "eshu-hq/eshu-deploy",
+    "files": [
+      "compose/docker-compose.e2e.yaml",
+      "compose/docker-compose.yaml",
+      "compose/docker-compose.neo4j.yml"
+    ],
+    "rendered_images_verified": [
+      "postgres:18-alpine",
+      "neo4j:2026-community@sha256:eabfbb042bdaca2fd5e1950db1329b22c794eee80f0eacc4e7a729d44b2e863f",
+      "ghcr.io/eshu-hq/eshu:main@sha256:c675627187680bdc97ec3779d2b5dfdb7858edf0d0ff64b4551e1dfe1cc3896b",
+      "ghcr.io/eshu-hq/eshu-api:0.7.0@sha256:0c4961d840b6b0ecb55ab9213d42633df11024d66fb71c53ce705ee7b55237b1",
+      "ghcr.io/eshu-hq/eshu-mcp:0.3.0@sha256:02f166a064a50a009cf10fb3ea17c4a9b475b24466f26370b246ba6862c1b290",
+      "ghcr.io/eshu-hq/eshu-mock-oidc-idp@sha256:88276bfd37023c237aefb08e41eb2e377ce419cc088e2e9fb7055f00db56b77f",
+      "ghcr.io/eshu-hq/eshu-mock-github@sha256:57dbe02a495c8b32f38ca733567c3529a53ee4b8a9ce54112f981b3e1ff6e736"
+    ]
+  },
+  "ghcr_digest_pinned_pattern": "^ghcr\\.io/eshu-hq/[a-z0-9._-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$",
+  "approved_infra_images": [
+    "postgres:18-alpine",
+    "neo4j:2026-community@sha256:eabfbb042bdaca2fd5e1950db1329b22c794eee80f0eacc4e7a729d44b2e863f"
+  ]
+}

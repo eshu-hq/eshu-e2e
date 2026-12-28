@@ -31,6 +31,7 @@ jobs:
       - run: npm test
       - name: Shell unit tests
         run: |
+          bash scripts/test-ci-image-compose.sh
           bash scripts/test-run-auth-e2e.sh
           bash scripts/test-verify-auth-mcp-e2e-manifest.sh
           bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
