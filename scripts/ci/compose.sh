@@ -20,7 +20,8 @@ shift
 # without it the project directory falls back to this repo for non-build
 # commands only.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
-    ESHU_REPO_ROOT="${ESHU_GO_ROOT%/go}"
+    _go="${ESHU_GO_ROOT%/}"
+    ESHU_REPO_ROOT="${_go%/go}"
     export ESHU_REPO_ROOT
 fi
 stack_root="${ESHU_REPO_ROOT:-${repo_root}}"

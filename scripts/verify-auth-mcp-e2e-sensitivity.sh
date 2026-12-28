@@ -26,13 +26,17 @@ cd "$repo_root"
 # e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
 # one of the two explicitly so a build never silently anchors here.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
-  ESHU_REPO_ROOT="${ESHU_GO_ROOT%/go}"
+  _go="${ESHU_GO_ROOT%/}"
+  ESHU_REPO_ROOT="${_go%/go}"
 fi
 : "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
 export ESHU_REPO_ROOT
 # This repo's own root, for the fixture override mount (see
 # e2e/fixtures/docker-compose.e2e-fixtures.override.yaml).
 export ESHU_E2E_ROOT="${repo_root}"
+# Same static-OIDC fixture default as run-auth-mcp-e2e.sh: this repo's own
+# fixture variant, unless the caller pinned one explicitly.
+export ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${ESHU_E2E_OIDC_STATIC_CONFIG_PATH:-${repo_root}/e2e/fixtures/oidc-static-config-mcp-e2e.json}"
 
 # shellcheck source=scripts/lib/auth_mcp_e2e_sensitivity.sh
 source "${repo_root}/scripts/lib/auth_mcp_e2e_sensitivity.sh"

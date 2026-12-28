@@ -38,7 +38,7 @@
 //                               set to "true" only when the declared OIDC issuer
 //                               points at a live TLS IdP so the runner also
 //                               completes a browser OIDC round trip against it.
-// A CI job (frontend.yml's auth-sso-e2e) runs this gate on a fresh stack.
+// scripts/run-auth-e2e.sh runs this gate on a fresh stack.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

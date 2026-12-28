@@ -145,6 +145,119 @@ jq -n --slurpfile seeded "${policy}" --slurpfile refreshed "${refreshed}" -e '
   and (refreshed_row("find_code").arguments == seeded_row("find_code").arguments)
 ' >/dev/null || { echo "FAIL: refresh wiped curated route-policy row fields" >&2; exit 1; }
 
+# Strict-path regression (P1): resolve() is strict for PRESERVED rows and
+# lenient for FRESH rows. A brand-new tool whose route still carries an
+# unfilled {repo_id} placeholder must refresh successfully with the
+# placeholder kept (fresh rows start uncurated, so a template path is the
+# honest placeholder); a preserved row whose route gains a {missing_param}
+# its curated arguments do not provide must fail loudly instead of emitting
+# a row that would call the template literally.
+make_fake_tree() {
+  local dir="$1"
+  mkdir -p "${dir}/scripts" "${dir}/contracts"
+  cp "${repo_root}/scripts/refresh-route-policy-contract.sh" "${dir}/scripts/"
+}
+
+case_a="${refresh_tmp}/case-fresh-placeholder"
+make_fake_tree "${case_a}"
+printf '{"rows":[]}\n' >"${case_a}/contracts/route-policy.v1.json"
+cat >"${case_a}/tools.generated.json" <<'JSON'
+{"version":"v2","tools":[{"name":"brand_new_tool","method":"GET","path":"/api/v0/repositories/{repo_id}/stats"}]}
+JSON
+bash "${case_a}/scripts/refresh-route-policy-contract.sh" "${case_a}/tools.generated.json" >/dev/null ||
+  { echo "FAIL: refresh rejected a brand-new tool with an unfilled {repo_id} path param" >&2; exit 1; }
+jq -e '
+  (.rows | length == 1)
+  and (.rows[0].tool == "brand_new_tool")
+  and (.rows[0].label == "default")
+  and (.rows[0].path == "/api/v0/repositories/{repo_id}/stats")
+  and (.rows[0].arguments == {})
+' "${case_a}/contracts/route-policy.v1.json" >/dev/null ||
+  { echo "FAIL: fresh row did not keep the {repo_id} placeholder" >&2; exit 1; }
+
+case_b="${refresh_tmp}/case-preserved-missing-param"
+make_fake_tree "${case_b}"
+cat >"${case_b}/contracts/route-policy.v1.json" <<'JSON'
+{"rows":[{"tool":"existing_tool","label":"default","method":"GET","path":"/api/v0/repositories/$REPO/stats","class":"allowlisted","arguments":{"repo_id":"$REPO"},"accept":["ok"]}]}
+JSON
+cat >"${case_b}/tools.generated.json" <<'JSON'
+{"version":"v2","tools":[{"name":"existing_tool","method":"GET","path":"/api/v0/repositories/{repo_id}/things/{missing_param}"}]}
+JSON
+if case_b_out="$(bash "${case_b}/scripts/refresh-route-policy-contract.sh" "${case_b}/tools.generated.json" 2>&1)"; then
+  echo "FAIL: refresh silently accepted a preserved row whose route gained {missing_param}" >&2
+  exit 1
+fi
+case "${case_b_out}" in
+  *missing_param*) ;;
+  *) echo "FAIL: preserved-row refresh failure did not name missing_param: ${case_b_out}" >&2; exit 1 ;;
+esac
+
+# Idempotency regression (P2): a tool that already has curated row(s) keeps
+# exactly that set — refresh must not synthesize a default row or the other
+# variant values upstream could dispatch to. Only a tool not yet present
+# gets fresh rows, and a fresh variant row carries {arg: value} so resolve()
+# selects the variant's true method/path/body instead of the base route.
+case_c="${refresh_tmp}/case-idempotent-variants"
+make_fake_tree "${case_c}"
+cat >"${case_c}/contracts/route-policy.v1.json" <<'JSON'
+{"rows":[{"tool":"variant_tool","label":"find_callers","method":"POST","path":"/api/v0/relationships/story","class":"allowlisted","arguments":{"query_type":"find_callers","target":"t"},"body":{"direction":"incoming","query_type":"find_callers","target":"t"},"accept":["ok"]}]}
+JSON
+cat >"${case_c}/tools.generated.json" <<'JSON'
+{"version":"v2","tools":[
+  {"name":"variant_tool","method":"POST","path":"/api/v0/relationships",
+   "body_keys":[{"key":"query_type","arg":"query_type"},{"key":"target","arg":"target"}],
+   "variants":[
+     {"arg":"query_type","values":["find_callers"],"method":"POST","path":"/api/v0/relationships/story",
+      "body_keys":[{"key":"direction","const":"incoming"},{"key":"query_type","arg":"query_type"},{"key":"target","arg":"target"}]},
+     {"arg":"query_type","values":["find_callees"],"method":"POST","path":"/api/v0/relationships/story2",
+      "body_keys":[{"key":"direction","const":"outgoing"},{"key":"query_type","arg":"query_type"},{"key":"target","arg":"target"}]}]},
+  {"name":"fresh_variant_tool","method":"POST","path":"/api/v0/fresh",
+   "body_keys":[{"key":"query_type","arg":"query_type"}],
+   "variants":[
+     {"arg":"query_type","values":["find_callees"],"method":"POST","path":"/api/v0/fresh/story",
+      "body_keys":[{"key":"direction","const":"outgoing"},{"key":"query_type","arg":"query_type"}]}]}
+]}
+JSON
+bash "${case_c}/scripts/refresh-route-policy-contract.sh" "${case_c}/tools.generated.json" >/dev/null ||
+  { echo "FAIL: refresh failed against the variant idempotency artifact" >&2; exit 1; }
+jq -e '
+  def only_row($tool; $label): first(.rows[] | select(.tool == $tool and .label == $label));
+  ([.rows[] | select(.tool == "variant_tool")] | length == 1)
+  and (only_row("variant_tool"; "find_callers")
+       | .label == "find_callers"
+       and .path == "/api/v0/relationships/story" and .body.direction == "incoming")
+  and ([.rows[] | select(.tool == "fresh_variant_tool")] | length == 2)
+  and (only_row("fresh_variant_tool"; "default")
+       | .path == "/api/v0/fresh" and .arguments == {})
+  and (only_row("fresh_variant_tool"; "query_type=find_callees")
+       | .path == "/api/v0/fresh/story" and .arguments == {"query_type": "find_callees"}
+       and .body.direction == "outgoing" and .body.query_type == "find_callees")
+' "${case_c}/contracts/route-policy.v1.json" >/dev/null ||
+  { echo "FAIL: refresh synthesized uncurated rows for a present tool or misresolved a fresh variant row" >&2; exit 1; }
+jq -c '.rows' "${case_c}/contracts/route-policy.v1.json" >"${case_c}/rows-run1.json"
+bash "${case_c}/scripts/refresh-route-policy-contract.sh" "${case_c}/tools.generated.json" >/dev/null ||
+  { echo "FAIL: second refresh failed against the variant artifact" >&2; exit 1; }
+jq -c '.rows' "${case_c}/contracts/route-policy.v1.json" >"${case_c}/rows-run2.json"
+cmp -s "${case_c}/rows-run1.json" "${case_c}/rows-run2.json" ||
+  { echo "FAIL: refresh is not idempotent (second run changed rows)" >&2; exit 1; }
+
+# Pinned-upstream idempotency: when the upstream checkout this repo pins
+# against is present on disk, a refresh into a scratch copy must reproduce
+# the committed rows exactly (222 rows across 221 tools, 0 new). Absent the
+# checkout the synthetic case above still proves the property.
+pinned_artifact="/home/ubuntu/personal-repos/eshu/go/internal/apicontract/toolcatalog/tools.generated.json"
+if [[ -s "${pinned_artifact}" ]]; then
+  pin_tmp="${refresh_tmp}/case-pinned"
+  make_fake_tree "${pin_tmp}"
+  cp "${policy}" "${pin_tmp}/contracts/route-policy.v1.json"
+  bash "${pin_tmp}/scripts/refresh-route-policy-contract.sh" "${pinned_artifact}" >/dev/null ||
+    { echo "FAIL: refresh failed against the pinned upstream artifact" >&2; exit 1; }
+  jq -c '.rows' "${policy}" >"${pin_tmp}/rows-committed.json"
+  jq -c '.rows' "${pin_tmp}/contracts/route-policy.v1.json" >"${pin_tmp}/rows-refreshed.json"
+  cmp -s "${pin_tmp}/rows-committed.json" "${pin_tmp}/rows-refreshed.json" ||
+    { echo "FAIL: refresh against the pinned upstream artifact is not idempotent (rows differ from committed contract)" >&2; exit 1; }
+fi
+
 rows="$(jq -r '.rows | length' "${policy}")"
 tools="$(jq -r '[.rows[].tool] | unique | length' "${policy}")"
 echo "PASS: route-policy contract checks passed (${rows} rows across ${tools} tools)"

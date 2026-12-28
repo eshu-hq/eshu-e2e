@@ -50,7 +50,8 @@ cd "$repo_root"
 # e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
 # one of the two explicitly so a build never silently anchors here.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
-  ESHU_REPO_ROOT="${ESHU_GO_ROOT%/go}"
+  _go="${ESHU_GO_ROOT%/}"
+  ESHU_REPO_ROOT="${_go%/go}"
 fi
 : "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
 export ESHU_REPO_ROOT
@@ -98,7 +99,7 @@ export ESHU_E2E_MOCK_GITHUB_PORT="$mock_github_port"
 export ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config-mcp-e2e.json"
 # A prebuilt CLI was explicitly configured: fail closed when it is not
 # executable instead of silently falling back to building from source.
-if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ! -x "${ESHU_E2E_ESHU_BINARY}" ]]; then
+if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ( ! -f "${ESHU_E2E_ESHU_BINARY}" || ! -x "${ESHU_E2E_ESHU_BINARY}" ) ]]; then
   echo "run-auth-mcp-e2e: ESHU_E2E_ESHU_BINARY is set but is not an executable file: ${ESHU_E2E_ESHU_BINARY}" >&2
   exit 1
 fi

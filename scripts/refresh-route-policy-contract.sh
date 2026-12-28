@@ -6,24 +6,30 @@
 #   scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json>
 #
 # The disclosure pattern/flags are carried over from the existing contract
-# (their source of truth is contracts/disclosure-contract.v1.json). Rows are
-# derived from the artifact mechanically (one default row per tool plus one
-# row per route variant value), with method/path/body/query resolved from
+# (their source of truth is contracts/disclosure-contract.v1.json). Fresh
+# rows are derived from the artifact mechanically (one default row per new
+# tool plus one row per route variant value), with method/path/body/query
+# resolved from
 # each row's arguments (the old Go Resolve() semantics: a matching variant
 # replaces the base route wholesale, path placeholders are filled from the
 # arguments, body/query keys map or rename them).
 #
-# Curated fields survive a refresh: an existing contract row matched by
-# (tool, label) — with bare variant labels ("find_callers") and base-route
-# curated labels aliasing the derived "arg=value"/"default" rows — keeps its
+# Curated fields survive a refresh: a tool that already has curated row(s)
+# in the existing contract keeps exactly that row set — each row keeps its
 # label, arguments, class, accept, and acceptReason, and only its
-# method/path/body/query are re-resolved. A preserved row whose arguments no
-# longer resolve against the artifact fails the refresh loudly instead of
-# emitting a broken row. Unmatched (new) rows start as arguments={},
-# class=allowlisted, accept=[ok] and must be hand-curated afterwards (record
-# the reason in the sync note). Rows for tools removed upstream are dropped.
-# Row order: preserved rows keep their existing contract order; new rows
-# append in artifact order. Review the diff before committing a refresh.
+# method/path/body/query are re-resolved. No uncurated duplicate or variant
+# rows are synthesized for a present tool, so a refresh against the pinned
+# upstream artifact is idempotent. A preserved row whose arguments no longer
+# resolve against the artifact (strict path resolution) fails the refresh
+# loudly instead of emitting a broken row. Only a tool not yet present gets
+# fresh rows: a default row plus one row per route variant value, the variant
+# rows carrying {variant_arg: value} as their arguments so resolve() picks
+# the variant's true method/path/body. Fresh rows are lenient (unfilled path
+# placeholders stay in the template), start class=allowlisted, accept=[ok],
+# and must be hand-curated afterwards (record the reason in the sync note).
+# Rows for tools removed upstream are dropped. Row order: preserved rows
+# keep their existing contract order; new rows append in artifact order.
+# Review the diff before committing a refresh.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -140,7 +146,7 @@ def resolve(tool, args, strict_path=True):
 def build_row(tool_name, label, arguments, cls, accept, accept_reason, *, preserved):
     tool = by_name[tool_name]
     try:
-        method, path, query, body = resolve(tool, arguments, strict_path=not preserved)
+        method, path, query, body = resolve(tool, arguments, strict_path=preserved)
     except ValueError as err:
         sys.exit(
             f"refresh-route-policy-contract: preserved row {tool_name}/{label} "
@@ -166,44 +172,23 @@ def build_row(tool_name, label, arguments, cls, accept, accept_reason, *, preser
 
 
 by_name = {t["name"]: t for t in artifact["tools"]}
-variant_values = {
-    t["name"]: {v for variant in t.get("variants") or [] for v in variant["values"]}
-    for t in artifact["tools"]
-}
 
-# Index existing rows by (tool, label), plus aliases so curated bare variant
-# labels and base-route curated labels match the derived rows: exact keys
-# first, then aliases (first writer wins), each row consumed at most once.
-index = {}
+# Group existing rows by tool. A tool that already has curated row(s) keeps
+# exactly that set: synthesizing the default/variant rows an upstream tool
+# merely *could* dispatch to would mint uncurated duplicates on every
+# refresh and make the pinned contract non-idempotent. Only a tool not yet
+# present gets fresh rows (default plus one per variant value, each variant
+# row carrying its {arg: value} so resolve() selects the variant route).
+existing_by_tool = {}
 for row in existing["rows"]:
-    index.setdefault((row["tool"], row["label"]), row)
-for row in existing["rows"]:
-    values = variant_values.get(row["tool"], set())
-    if row["label"] in values:
-        index.setdefault((row["tool"], row["label"]), row)  # bare variant label
-    elif row["label"] != "default":
-        index.setdefault((row["tool"], "default"), row)  # base-route curated case
+    existing_by_tool.setdefault(row["tool"], []).append(row)
 
-used = set()
 derived = []  # (output_row, preserved) in artifact order
 for tool in artifact["tools"]:
     name = tool["name"]
-    derived_specs = [("default", None, None)]
-    for variant in tool.get("variants") or []:
-        for value in variant["values"]:
-            derived_specs.append((f"{variant['arg']}={value}", variant["arg"], value))
-    for derived_label, _varg, vvalue in derived_specs:
-        candidates = [(name, derived_label)]
-        if vvalue is not None:
-            candidates.append((name, vvalue))
-        match = None
-        for key in candidates:
-            row = index.get(key)
-            if row is not None and id(row) not in used:
-                match = row
-                break
-        if match is not None:
-            used.add(id(match))
+    curated = existing_by_tool.get(name)
+    if curated:
+        for match in curated:
             derived.append(
                 (
                     build_row(
@@ -218,10 +203,26 @@ for tool in artifact["tools"]:
                     True,
                 )
             )
-        else:
+        continue
+    derived.append(
+        (
+            build_row(name, "default", {}, "allowlisted", ["ok"], None, preserved=False),
+            False,
+        )
+    )
+    for variant in tool.get("variants") or []:
+        for value in variant["values"]:
             derived.append(
                 (
-                    build_row(name, derived_label, {}, "allowlisted", ["ok"], None, preserved=False),
+                    build_row(
+                        name,
+                        f"{variant['arg']}={value}",
+                        {variant["arg"]: value},
+                        "allowlisted",
+                        ["ok"],
+                        None,
+                        preserved=False,
+                    ),
                     False,
                 )
             )

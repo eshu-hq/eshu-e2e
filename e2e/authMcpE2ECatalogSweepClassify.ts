@@ -8,7 +8,7 @@ import type { McpJsonRpcResult } from "./authMcpE2EJsonRpc.ts";
 
 // SweepClass is the route class the pinned route-policy contract assigns a
 // call (contracts/route-policy.v1.json; see its sync note for the upstream
-// derivation and its current allowlisted-only limitation).
+// derivation).
 export type SweepClass = "allowlisted" | "shared_key_only" | "pending_row_filtering";
 
 // SweepPolicyRow is one call the pinned contract carries: the tool, the route it
