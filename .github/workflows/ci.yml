@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install jq (manifest/sensitivity shell tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Shell unit tests
+        run: |
+          bash scripts/test-run-auth-e2e.sh
+          bash scripts/test-verify-auth-mcp-e2e-manifest.sh
+          bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
+          bash scripts/test-route-policy-contract.sh
