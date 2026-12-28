@@ -36,3 +36,25 @@ jobs:
           bash scripts/test-verify-auth-mcp-e2e-manifest.sh
           bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
           bash scripts/test-route-policy-contract.sh
+
+  contract-golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Mock IdP fidelity contract tests
+        run: go test -race -count=1 -v -run SatisfiesFidelityContract ./cmd/...
+      - name: Install jq (contract and baseline shell tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+      - name: Contract and golden baseline gates
+        run: |
+          bash scripts/test-ci-image-compose.sh
+          bash scripts/test-route-policy-contract.sh
+          bash scripts/test-verify-auth-mcp-e2e-manifest.sh
