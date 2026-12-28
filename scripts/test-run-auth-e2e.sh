@@ -18,12 +18,25 @@ for tool in docker node go; do
   chmod +x "$fake_bin/$tool"
 done
 
-if out="$(env -u ESHU_DEPLOY_CHECKOUT PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
+if out="$(env -u ESHU_DEPLOY_CHECKOUT ESHU_REPO_ROOT="$repo_root" PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
   echo "FAIL: run-auth-e2e.sh succeeded without ESHU_DEPLOY_CHECKOUT" >&2
   exit 1
 fi
 if ! printf '%s\n' "$out" | grep -q 'ESHU_DEPLOY_CHECKOUT'; then
   echo "FAIL: missing ESHU_DEPLOY_CHECKOUT error did not name ESHU_DEPLOY_CHECKOUT: $out" >&2
+  exit 1
+fi
+
+# A configured but non-executable ESHU_E2E_ESHU_BINARY must fail closed
+# (naming the path) instead of silently falling back to a source build.
+printf 'not a binary\n' >"$fake_bin/not-executable"
+chmod 644 "$fake_bin/not-executable"
+if out="$(ESHU_REPO_ROOT="$repo_root" ESHU_E2E_ESHU_BINARY="$fake_bin/not-executable" PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
+  echo "FAIL: run-auth-e2e.sh succeeded with a non-executable ESHU_E2E_ESHU_BINARY" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$out" | grep -q "ESHU_E2E_ESHU_BINARY is set but is not an executable file: $fake_bin/not-executable"; then
+  echo "FAIL: non-executable ESHU_E2E_ESHU_BINARY error did not name the path: $out" >&2
   exit 1
 fi
 

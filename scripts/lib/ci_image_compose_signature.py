@@ -20,8 +20,11 @@ def signature(helper_root: pathlib.Path, root: pathlib.Path,
     hasher = hashlib.sha256()
     hasher.update(repr((str(root), arguments)).encode())
     files = set(root.glob("docker-compose*.yaml")) | set(root.glob("docker-compose*.yml"))
+    # root is the stack root (upstream eshu checkout, ESHU_REPO_ROOT): it
+    # holds the Dockerfile and specs/ ledger. helper_root is this e2e repo
+    # and locates only the helper scripts hashed below.
     files.update({
-        root / "Dockerfile", root / ".env", helper_root / "specs/ci-images.v1.json",
+        root / "Dockerfile", root / ".env", root / "specs/ci-images.v1.json",
     })
     for index, argument in enumerate(arguments[:-1]):
         if argument in {"-f", "--file", "--env-file"}:

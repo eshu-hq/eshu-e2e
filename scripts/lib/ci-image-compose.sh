@@ -57,8 +57,10 @@ eshu_ci_compose_prepare() {
     chmod 700 "${directory}"
     stage="${directory}/overlay.partial.json"
     helper_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    # The ledger lives in the stack root (the upstream eshu checkout passed
+    # as $1 — ESHU_REPO_ROOT), never in this e2e repo, which has no specs/.
     (umask 077; printf '%s' "${rendered}" | python3 "${helper_root}/scripts/lib/ci_image_compose.py" \
-        --root "${stack_root}" --ledger "${helper_root}/specs/ci-images.v1.json" > "${stage}") || {
+        --root "${stack_root}" --ledger "${stack_root}/specs/ci-images.v1.json" > "${stage}") || {
         rm -rf "${directory}"
         return 1
     }

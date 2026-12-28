@@ -38,8 +38,7 @@ fails, or keeps the Compose stack for debugging.
 Verifiers: `scripts/verify-auth-mcp-e2e-manifest.sh` (report vs
 `testdata/golden/auth-mcp-e2e-baseline.json`) and
 `scripts/verify-auth-mcp-e2e-sensitivity.sh` (mutation-sensitivity of the
-negative module). Both run in the `auth-mcp-e2e` CI job
-(`.github/workflows/frontend.yml`, registered in `specs/ci-gates.v1.yaml`).
+negative module). Both run in the `ci` job (`.github/workflows/ci.yml`).
 
 ## Three adaptations worth knowing
 

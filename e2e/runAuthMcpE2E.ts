@@ -1,7 +1,7 @@
 // MCP-identity E2E runner (F-9, issue #5170, epic #5161's E2E proof gate).
 //
-// A SIBLING of runAuthE2E.ts (issue #4971), not an extension of it — see
-// /private/tmp/.../f9-design.md §1 for the full rationale. This runner drives
+// A SIBLING of runAuthE2E.ts (issue #4971), not an extension of it
+// (design §1 in the F-9 record). This runner drives
 // a real browser AND a scripted RFC 9728 OAuth client against a freshly
 // booted docker-compose.e2e.yaml stack (with mcp-server + mock-github
 // additionally started — scripts/run-auth-mcp-e2e.sh owns that lifecycle,
@@ -24,7 +24,7 @@
 // "shapeB", or "leakage" (a lone module still needs the earlier shapes' state,
 // so this is mainly for iterative debugging), the opt-in "catalog-sweep"
 // (issue #5167: every MCP tool called with a scoped personal token and judged
-// against the Go route policy; see authMcpE2ECatalogSweep.ts), or the standalone
+// against the pinned route-policy contract; see authMcpE2ECatalogSweep.ts), or the standalone
 // "credentialless" fast path (no browser/wizard) that
 // scripts/verify-auth-mcp-e2e-sensitivity.sh (step 8) drives against a mutated
 // mcp-server. Empty/unset runs every module.
@@ -61,10 +61,12 @@ import { runShapeB, type ShapeBContext } from "./authMcpE2EShapeB.ts";
 import { runShapeA, type ShapeAContext } from "./authMcpE2ETokenFlow.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const consoleDir = resolve(here, "..");
-const repoRoot = resolve(consoleDir, "..", "..");
-const repoGoDir = resolve(repoRoot, "go");
-const artifactsDir = resolve(repoRoot, "e2e-artifacts");
+// This repo is standalone: e2e/ sits directly under the repository root.
+// Exported so runAuthE2EPaths.test.ts can pin the resolution depth.
+export const repoRoot = resolve(here, "..");
+export const repoGoDir =
+  (process.env.ESHU_GO_ROOT ?? "").trim() || resolve(repoRoot, "go");
+export const artifactsDir = resolve(repoRoot, "e2e-artifacts");
 const screenshotsDir = resolve(artifactsDir, "auth-mcp-e2e-screenshots");
 const reportPath = resolve(artifactsDir, "auth-mcp-e2e-report.json");
 

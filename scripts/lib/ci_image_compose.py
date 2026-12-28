@@ -105,7 +105,13 @@ def build_overlay(
     overlay: dict[str, Any] = {"services": {}}
     canonical_root = root.resolve(strict=True)
     canonical_dockerfile = (canonical_root / "Dockerfile").resolve(strict=True)
-    supported_dockerfile = pathlib.Path(__file__).resolve().parents[2] / "Dockerfile"
+    # In the monorepo the helper's own root IS the stack root, so its
+    # Dockerfile is the supported one. Standalone (this e2e repo has no
+    # Dockerfile), the stack root's Dockerfile — the upstream ESHU_REPO_ROOT
+    # passed as --root — is the only supported identity; the build-context
+    # check above still pins every build to exactly that file.
+    own_dockerfile = pathlib.Path(__file__).resolve().parents[2] / "Dockerfile"
+    supported_dockerfile = own_dockerfile if own_dockerfile.is_file() else canonical_dockerfile
     for name, raw in services.items():
         if not isinstance(name, str):
             raise OverlayError("invalid service name")

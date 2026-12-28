@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +21,7 @@ import {
 const fixturePath =
   [
     resolve(process.cwd(), "e2e", "fixtures", "declarative-providers.json"),
-    resolve(process.cwd(), "..", "e2e", "fixtures", "declarative-providers.json"),
+    resolve(dirname(fileURLToPath(import.meta.url)), "fixtures", "declarative-providers.json"),
   ].find((candidate) => existsSync(candidate)) ?? "missing-declarative-providers.json";
 
 const doc = JSON.stringify({

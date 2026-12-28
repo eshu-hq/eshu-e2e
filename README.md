@@ -51,14 +51,27 @@ drive it with Playwright:
 
 ```sh
 export ESHU_DEPLOY_CHECKOUT=/path/to/eshu-deploy   # required
-# either point at the upstream Go tree to build the exact-source CLI:
+# The stack builds Eshu images from an upstream checkout, so one of these
+# is required (ESHU_GO_ROOT is <root>/go; ESHU_REPO_ROOT is derived from it
+# as ${ESHU_GO_ROOT%/go} when unset):
 export ESHU_GO_ROOT=/path/to/eshu/go
-# ...or supply a prebuilt CLI and skip the build:
+# ...or name the checkout root explicitly:
+export ESHU_REPO_ROOT=/path/to/eshu
+# A prebuilt CLI may replace the exact-source build (must be executable):
 export ESHU_E2E_ESHU_BINARY=/path/to/eshu
 bash scripts/run-auth-e2e.sh
 bash scripts/run-auth-mcp-e2e.sh            # full MCP-identity suite
 bash scripts/run-auth-mcp-e2e.sh --module catalog-sweep
 ```
+
+`ESHU_REPO_ROOT` must be the upstream `eshu` checkout root (the tree
+holding `Dockerfile` and `specs/ci-images.v1.json`) — the wrappers refuse to
+run compose builds anchored at this e2e repo. The OIDC static fixtures ship
+here: the wrappers export `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` (absolute,
+into `e2e/fixtures/`) and pass
+`e2e/fixtures/docker-compose.e2e-fixtures.override.yaml`, which remounts
+the client-secret fixture from this repo over the deploy file's hardcoded
+`./apps/console/...` path.
 
 Live browser runs serve the console through Vite (`vite.config.ts` here
 carries only the `/eshu-api` proxy). Set `ESHU_CONSOLE_ROOT` to a console

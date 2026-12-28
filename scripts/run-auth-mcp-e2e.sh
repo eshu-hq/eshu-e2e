@@ -5,7 +5,7 @@
 # (GET /sse, POST /mcp/message) -- personal tokens, GitHub-mapped grants, and
 # scripted RFC 9728 OAuth -- across three sequential org-shape phases (token
 # -> +GitHub -> +OIDC) on ONE freshly booted, zero-identity docker-compose.e2e.yaml
-# stack. See /private/tmp/.../f9-design.md for the full design; §1 explains why
+# stack. See e2e/runAuthMcpE2E.ts for the module map; §1 there explains why
 # this is a sibling script/runner/project rather than growing runAuthE2E.ts.
 #
 # Own isolated Compose project (eshu-e2e-auth-mcp) and 29xxx port block, both
@@ -44,9 +44,19 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source: anchor them at this checkout (dest
-# compose files default the build context to their own directory).
-export ESHU_REPO_ROOT="${ESHU_REPO_ROOT:-${repo_root}}"
+# Stack builds compile Eshu source from the upstream eshu checkout: the
+# deploy Compose files default their build context (and Dockerfile, specs/
+# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
+# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
+# one of the two explicitly so a build never silently anchors here.
+if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
+  ESHU_REPO_ROOT="${ESHU_GO_ROOT%/go}"
+fi
+: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
+export ESHU_REPO_ROOT
+# This repo's own root, for the fixture override mount (see
+# e2e/fixtures/docker-compose.e2e-fixtures.override.yaml).
+export ESHU_E2E_ROOT="${repo_root}"
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
@@ -85,7 +95,13 @@ export ESHU_E2E_MOCK_GITHUB_PORT="$mock_github_port"
 # ABSOLUTE http://127.0.0.1:5185/... URL, so this suite needs its OWN
 # fixture variant with the matching port (docker-compose.e2e.yaml's
 # ESHU_E2E_OIDC_STATIC_CONFIG_PATH comment has the full story).
-export ESHU_E2E_OIDC_STATIC_CONFIG_PATH="./e2e/fixtures/oidc-static-config-mcp-e2e.json"
+export ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config-mcp-e2e.json"
+# A prebuilt CLI was explicitly configured: fail closed when it is not
+# executable instead of silently falling back to building from source.
+if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ! -x "${ESHU_E2E_ESHU_BINARY}" ]]; then
+  echo "run-auth-mcp-e2e: ESHU_E2E_ESHU_BINARY is set but is not an executable file: ${ESHU_E2E_ESHU_BINARY}" >&2
+  exit 1
+fi
 # The neo4j service pulls the digest-pinned neo4j:2026-community image that
 # docker-compose.neo4j.yml names; `up --build` rebuilds only the Eshu images.
 
@@ -122,10 +138,10 @@ fi
 # The e2e stack moved to eshu-deploy under #8871: the Compose file comes
 # from the ESHU_DEPLOY_CHECKOUT checkout (CI pins the extraction commit).
 : "${ESHU_DEPLOY_CHECKOUT:?ESHU_DEPLOY_CHECKOUT must point at an eshu-hq/eshu-deploy checkout; the gate workflow checks it out at the pinned extraction commit}"
-compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml")
+compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -f "${repo_root}/e2e/fixtures/docker-compose.e2e-fixtures.override.yaml")
 # shellcheck source=scripts/lib/ci-image-compose.sh
 source "$repo_root/scripts/lib/ci-image-compose.sh"
-eshu_ci_compose_prepare "$repo_root" "${compose_args[@]}"
+eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"
 
 teardown() {
   local exit_code=$?
@@ -152,7 +168,7 @@ trap teardown EXIT
 echo "run-auth-mcp-e2e: typechecking the gate"
 npx tsc -p e2e/tsconfig.json
 
-if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && -x "${ESHU_E2E_ESHU_BINARY}" ]]; then
+if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" ]]; then
   echo "run-auth-mcp-e2e: using prebuilt eshu CLI at $ESHU_E2E_ESHU_BINARY"
   AUTH_E2E_CLI_BIN="$ESHU_E2E_ESHU_BINARY"
 else

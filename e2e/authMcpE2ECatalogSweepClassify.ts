@@ -210,7 +210,7 @@ export function coverageProblems(
   for (const name of [...live].sort()) {
     if (!inPolicy.has(name)) {
       problems.push(
-        `tool ${name} is listed by tools/list but has no entry in go/internal/query/toolcatalog/testdata/catalog_sweep_args.json`,
+        `tool ${name} is listed by tools/list but has no entry in contracts/route-policy.v1.json`,
       );
     }
   }

@@ -20,9 +20,19 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source: anchor them at this checkout (dest
-# compose files default the build context to their own directory).
-export ESHU_REPO_ROOT="${ESHU_REPO_ROOT:-${repo_root}}"
+# Stack builds compile Eshu source from the upstream eshu checkout: the
+# deploy Compose files default their build context (and Dockerfile, specs/
+# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
+# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
+# one of the two explicitly so a build never silently anchors here.
+if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
+  ESHU_REPO_ROOT="${ESHU_GO_ROOT%/go}"
+fi
+: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
+export ESHU_REPO_ROOT
+# This repo's own root, for the fixture override mount (see
+# e2e/fixtures/docker-compose.e2e-fixtures.override.yaml).
+export ESHU_E2E_ROOT="${repo_root}"
 
 # shellcheck source=scripts/lib/auth_mcp_e2e_sensitivity.sh
 source "${repo_root}/scripts/lib/auth_mcp_e2e_sensitivity.sh"
@@ -48,8 +58,8 @@ report_path="${repo_root}/e2e-artifacts/auth-mcp-e2e-report.json"
 step_id="leakage_credentialless_probes_do_not_leak"
 
 : "${ESHU_DEPLOY_CHECKOUT:?ESHU_DEPLOY_CHECKOUT must point at an eshu-hq/eshu-deploy checkout; the gate workflow checks it out at the pinned extraction commit}"
-base_compose=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml")
-mutation_compose=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.mutation.yaml")
+base_compose=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -f "${repo_root}/e2e/fixtures/docker-compose.e2e-fixtures.override.yaml")
+mutation_compose=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -f "${repo_root}/e2e/fixtures/docker-compose.e2e-fixtures.override.yaml" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.mutation.yaml")
 # Every Compose call goes through scripts/ci/compose.sh, which renders and appends the
 # CI overlay for the exact file set of that call: the base and the mutation stack
 # each get their own, and no overlay variable is swapped here.

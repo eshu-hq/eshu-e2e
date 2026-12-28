@@ -87,10 +87,12 @@ import { recordAuthE2EStep, type StepResult } from "./authE2EStepRecorder.ts";
 import { runSessionSurfaceProofSteps } from "./authE2ESurfaceSteps.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const consoleDir = resolve(here, "..");
-const repoRoot = resolve(consoleDir, "..", "..");
-const repoGoDir = resolve(repoRoot, "go");
-const artifactsDir = resolve(repoRoot, "e2e-artifacts");
+// This repo is standalone: e2e/ sits directly under the repository root.
+// Exported so runAuthE2EPaths.test.ts can pin the resolution depth.
+export const repoRoot = resolve(here, "..");
+export const repoGoDir =
+  (process.env.ESHU_GO_ROOT ?? "").trim() || resolve(repoRoot, "go");
+export const artifactsDir = resolve(repoRoot, "e2e-artifacts");
 const screenshotsDir = resolve(artifactsDir, "auth-e2e-screenshots");
 const reportPath = resolve(artifactsDir, "auth-e2e-report.json");
 

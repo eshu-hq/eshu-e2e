@@ -415,7 +415,7 @@ export async function runCatalogSweep(
   await step("catalog-sweep_policy_loaded", async () => {
     policy = await loadSweepPolicy(ctx.policyPath);
     const tools = new Set(policy.rows.map((r) => r.tool)).size;
-    return `${policy.rows.length} calls across ${tools} tools, classified by the Go route policy`;
+    return `${policy.rows.length} calls across ${tools} tools, classified by the pinned route-policy contract`;
   });
   if (policy === undefined) {
     return;
