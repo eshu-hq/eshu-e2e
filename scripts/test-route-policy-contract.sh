@@ -241,22 +241,63 @@ jq -c '.rows' "${case_c}/contracts/route-policy.v1.json" >"${case_c}/rows-run2.j
 cmp -s "${case_c}/rows-run1.json" "${case_c}/rows-run2.json" ||
   { echo "FAIL: refresh is not idempotent (second run changed rows)" >&2; exit 1; }
 
-# Pinned-upstream idempotency: when the upstream checkout this repo pins
-# against is present on disk, a refresh into a scratch copy must reproduce
-# the committed rows exactly (222 rows across 221 tools, 0 new). Absent the
-# checkout the synthetic case above still proves the property.
-pinned_artifact="/home/ubuntu/personal-repos/eshu/go/internal/apicontract/toolcatalog/tools.generated.json"
-if [[ -s "${pinned_artifact}" ]]; then
-  pin_tmp="${refresh_tmp}/case-pinned"
-  make_fake_tree "${pin_tmp}"
-  cp "${policy}" "${pin_tmp}/contracts/route-policy.v1.json"
+# Pinned-upstream idempotency (fail closed): the vendored snapshot of the
+# pinned upstream catalog (contracts/tools.generated.snapshot.json, extracted
+# from eshu-hq/eshu at the commit recorded in route-policy.v1.json's
+# source.commit) must exist in-repo — never a machine-local checkout path —
+# and a refresh against it into a scratch copy must reproduce the committed
+# rows byte-identically (222 rows across 221 tools, 0 new).
+pinned_artifact="${repo_root}/contracts/tools.generated.snapshot.json"
+[[ -s "${pinned_artifact}" ]] ||
+  { echo "FAIL: pinned upstream snapshot missing or empty (fail closed): ${pinned_artifact}" >&2; exit 1; }
+jq -e '.tools | type == "array" and length > 0' "${pinned_artifact}" >/dev/null ||
+  { echo "FAIL: pinned upstream snapshot is not a valid tool catalog artifact" >&2; exit 1; }
+jq -e '(.rows | length == 222) and ([.rows[].tool] | unique | length == 221)' "${policy}" >/dev/null ||
+  { echo "FAIL: committed route-policy must carry 222 rows across 221 tools" >&2; exit 1; }
+pinned_commit="$(jq -r '.source.commit // empty' "${policy}")"
+[[ -n "${pinned_commit}" ]] ||
+  { echo "FAIL: committed route-policy source.commit is missing" >&2; exit 1; }
+
+pin_tmp="${refresh_tmp}/case-pinned"
+make_fake_tree "${pin_tmp}"
+cp "${policy}" "${pin_tmp}/contracts/route-policy.v1.json"
+pin_out="$(bash "${pin_tmp}/scripts/refresh-route-policy-contract.sh" "${pinned_artifact}")" ||
+  { echo "FAIL: refresh failed against the pinned upstream snapshot" >&2; exit 1; }
+case "${pin_out}" in
+  *" 0 new)"*) ;;
+  *) echo "FAIL: refresh against the pinned snapshot did not report 0 new rows: ${pin_out}" >&2; exit 1 ;;
+esac
+jq -c '.rows' "${policy}" >"${pin_tmp}/rows-committed.json"
+jq -c '.rows' "${pin_tmp}/contracts/route-policy.v1.json" >"${pin_tmp}/rows-refreshed.json"
+cmp -s "${pin_tmp}/rows-committed.json" "${pin_tmp}/rows-refreshed.json" ||
+  { echo "FAIL: refresh against the pinned snapshot is not idempotent (rows differ from committed contract)" >&2; exit 1; }
+
+# source.commit preservation: a refresh with no explicit commit preserves
+# the existing source.commit exactly...
+jq -r '.source.commit' "${pin_tmp}/contracts/route-policy.v1.json" >"${pin_tmp}/commit-preserved.txt"
+[[ "$(cat "${pin_tmp}/commit-preserved.txt")" == "${pinned_commit}" ]] ||
+  { echo "FAIL: refresh without an explicit commit did not preserve source.commit (${pinned_commit})" >&2; exit 1; }
+
+# ...and a refresh with an explicit commit records that exact SHA, via the
+# --commit flag, ESHU_UPSTREAM_COMMIT, and a positional SHA.
+explicit_sha="0123456789abcdef0123456789abcdef01234567"
+bash "${pin_tmp}/scripts/refresh-route-policy-contract.sh" "${pinned_artifact}" --commit "${explicit_sha}" >/dev/null ||
+  { echo "FAIL: refresh with --commit failed against the pinned snapshot" >&2; exit 1; }
+[[ "$(jq -r '.source.commit' "${pin_tmp}/contracts/route-policy.v1.json")" == "${explicit_sha}" ]] ||
+  { echo "FAIL: refresh with --commit did not set source.commit to ${explicit_sha}" >&2; exit 1; }
+
+cp "${policy}" "${pin_tmp}/contracts/route-policy.v1.json"
+ESHU_UPSTREAM_COMMIT="${explicit_sha}" \
   bash "${pin_tmp}/scripts/refresh-route-policy-contract.sh" "${pinned_artifact}" >/dev/null ||
-    { echo "FAIL: refresh failed against the pinned upstream artifact" >&2; exit 1; }
-  jq -c '.rows' "${policy}" >"${pin_tmp}/rows-committed.json"
-  jq -c '.rows' "${pin_tmp}/contracts/route-policy.v1.json" >"${pin_tmp}/rows-refreshed.json"
-  cmp -s "${pin_tmp}/rows-committed.json" "${pin_tmp}/rows-refreshed.json" ||
-    { echo "FAIL: refresh against the pinned upstream artifact is not idempotent (rows differ from committed contract)" >&2; exit 1; }
-fi
+  { echo "FAIL: refresh with ESHU_UPSTREAM_COMMIT failed against the pinned snapshot" >&2; exit 1; }
+[[ "$(jq -r '.source.commit' "${pin_tmp}/contracts/route-policy.v1.json")" == "${explicit_sha}" ]] ||
+  { echo "FAIL: refresh with ESHU_UPSTREAM_COMMIT did not set source.commit to ${explicit_sha}" >&2; exit 1; }
+
+cp "${policy}" "${pin_tmp}/contracts/route-policy.v1.json"
+bash "${pin_tmp}/scripts/refresh-route-policy-contract.sh" "${pinned_artifact}" "${explicit_sha}" >/dev/null ||
+  { echo "FAIL: refresh with a positional SHA failed against the pinned snapshot" >&2; exit 1; }
+[[ "$(jq -r '.source.commit' "${pin_tmp}/contracts/route-policy.v1.json")" == "${explicit_sha}" ]] ||
+  { echo "FAIL: refresh with a positional SHA did not set source.commit to ${explicit_sha}" >&2; exit 1; }
 
 rows="$(jq -r '.rows | length' "${policy}")"
 tools="$(jq -r '[.rows[].tool] | unique | length' "${policy}")"

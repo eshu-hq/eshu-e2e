@@ -3,7 +3,14 @@
 # artifact (tools.generated.json in the upstream eshu repo's toolcatalog
 # package). Usage:
 #
-#   scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json>
+#   scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json> [--commit <sha>]
+#   scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json> [<sha>]
+#   ESHU_UPSTREAM_COMMIT=<sha> scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json>
+#
+# source.commit is preserved from the existing contract by default. Pass an
+# explicit commit (--commit, a positional SHA, or ESHU_UPSTREAM_COMMIT) only
+# when refreshing against a new upstream pin, so the recorded provenance
+# always names the artifact's commit exactly.
 #
 # The disclosure pattern/flags are carried over from the existing contract
 # (their source of truth is contracts/disclosure-contract.v1.json). Fresh
@@ -34,7 +41,50 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 contract="${repo_root}/contracts/route-policy.v1.json"
-artifact="${1:?usage: refresh-route-policy-contract.sh <path-to-tools.generated.json>}"
+artifact="${1:?usage: refresh-route-policy-contract.sh <path-to-tools.generated.json> [--commit <sha>]}"
+shift
+
+# Explicit source.commit, highest precedence first: --commit flag, then a
+# positional SHA, then ESHU_UPSTREAM_COMMIT. Empty means "preserve the
+# existing contract's source.commit" (handled in the Python below).
+flag_commit=""
+positional_commit=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --commit)
+      [[ $# -ge 2 && -n "${2:-}" ]] || {
+        echo "refresh-route-policy-contract: --commit requires a non-empty SHA argument" >&2
+        exit 1
+      }
+      flag_commit="$2"
+      shift 2
+      ;;
+    --commit=*)
+      flag_commit="${1#--commit=}"
+      [[ -n "${flag_commit}" ]] || {
+        echo "refresh-route-policy-contract: --commit requires a non-empty SHA argument" >&2
+        exit 1
+      }
+      shift
+      ;;
+    --)
+      shift
+      ;;
+    -*)
+      echo "refresh-route-policy-contract: unknown option: $1" >&2
+      exit 1
+      ;;
+    *)
+      [[ -z "${positional_commit}" ]] || {
+        echo "refresh-route-policy-contract: unexpected extra argument: $1" >&2
+        exit 1
+      }
+      positional_commit="$1"
+      shift
+      ;;
+  esac
+done
+explicit_commit="${flag_commit:-${positional_commit:-${ESHU_UPSTREAM_COMMIT:-}}}"
 
 command -v python3 >/dev/null 2>&1 || {
   echo "refresh-route-policy-contract: missing required tool: python3" >&2
@@ -49,7 +99,7 @@ command -v python3 >/dev/null 2>&1 || {
   exit 1
 }
 
-python3 - "${artifact}" "${contract}" <<'PY'
+python3 - "${artifact}" "${contract}" "${explicit_commit}" <<'PY'
 import copy
 import json
 import re
@@ -57,6 +107,7 @@ import sys
 from urllib.parse import quote
 
 artifact_path, contract_path = sys.argv[1], sys.argv[2]
+explicit_commit = sys.argv[3] if len(sys.argv) > 3 else ""
 artifact = json.load(open(artifact_path))
 existing = json.load(open(contract_path))
 
@@ -240,13 +291,23 @@ ordered.extend(r for r, was_preserved in derived if not was_preserved)
 # Any preserved row whose existing position was not visited (defensive) appends.
 ordered.extend(preserved_by_key.values())
 
-existing["source"] = {
-    "repo": "eshu-hq/eshu",
-    "commit": "refresh local (see git history)",
-    "path": "go/internal/apicontract/toolcatalog/tools.generated.json",
-    "artifact_version": artifact.get("version"),
-    "tool_count": len(artifact["tools"]),
+existing_source = existing.get("source") if isinstance(existing.get("source"), dict) else {}
+source_commit = explicit_commit or existing_source.get("commit", "")
+source = {
+    "repo": existing_source.get("repo", "eshu-hq/eshu"),
 }
+if source_commit:
+    source["commit"] = source_commit
+source.update(
+    {
+        "path": existing_source.get(
+            "path", "go/internal/apicontract/toolcatalog/tools.generated.json"
+        ),
+        "artifact_version": artifact.get("version"),
+        "tool_count": len(artifact["tools"]),
+    }
+)
+existing["source"] = source
 existing["rows"] = ordered
 with open(contract_path, "w") as fh:
     json.dump(existing, fh, indent=2)

@@ -29,6 +29,18 @@ stack without living inside it.
   - `route-policy.v1.json` — catalog-sweep tool→route→class policy generated
     from the upstream tool catalog. Each contract carries a `sync` note;
     refresh the route policy with `scripts/refresh-route-policy-contract.sh`.
+  - `tools.generated.snapshot.json` — vendored byte-exact copy of the pinned
+    upstream tool catalog artifact
+    (`go/internal/apicontract/toolcatalog/tools.generated.json` in
+    `eshu-hq/eshu` at the commit recorded in `route-policy.v1.json`'s
+    `source.commit`, currently `cdeaa674bd`: 221 tools). The contract test
+    refreshes against this in-repo snapshot and fails closed if it is
+    missing, so no machine-local upstream checkout is ever read. To re-pin,
+    replace this file with the artifact extracted from the new upstream
+    commit (`git show <sha>:go/internal/apicontract/toolcatalog/tools.generated.json`),
+    then run `scripts/refresh-route-policy-contract.sh contracts/tools.generated.snapshot.json --commit <sha>`
+    (or pass the SHA positionally / via `ESHU_UPSTREAM_COMMIT`; without an
+    explicit commit the refresh preserves the existing `source.commit`).
 
 ## Unit tests (no stack required)
 
