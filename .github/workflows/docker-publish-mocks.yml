@@ -29,6 +29,8 @@ jobs:
         component: [mock-oidc-idp, mock-github, mock-saml-idp]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Build image (native platform, no push)
@@ -49,7 +51,7 @@ jobs:
   # SLSA provenance is attached via attest-build-provenance, so BuildKit's
   # own provenance attestation stays off (provenance: false).
   publish:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -63,6 +65,8 @@ jobs:
         component: [mock-oidc-idp, mock-github, mock-saml-idp]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Compute SOURCE_DATE_EPOCH from the head commit
         id: source-date
         run: echo "epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
