@@ -44,17 +44,21 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source from the upstream eshu checkout: the
-# deploy Compose files default their build context (and Dockerfile, specs/
-# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
-# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
-# one of the two explicitly so a build never silently anchors here.
+# By default the stack consumes prebuilt GHCR images named by the pinned
+# eshu-deploy compose (compose/docker-compose.e2e.yaml under
+# ESHU_DEPLOY_CHECKOUT) — no source build, so ESHU_REPO_ROOT is NOT
+# required. Image overrides are inherited by that compose file:
+# ESHU_IMAGE, ESHU_API_IMAGE, ESHU_MCP_IMAGE, ESHU_MOCK_OIDC_IMAGE, and
+# ESHU_MOCK_GITHUB_IMAGE. ESHU_REPO_ROOT is only used when explicitly set
+# (derived from ESHU_GO_ROOT=<root>/go when unset): it enables the
+# CI-image overlay (ESHU_CI_IMAGES=1) and the exact-source CLI build.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
   _go="${ESHU_GO_ROOT%/}"
   ESHU_REPO_ROOT="${_go%/go}"
 fi
-: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
-export ESHU_REPO_ROOT
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  export ESHU_REPO_ROOT
+fi
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
@@ -105,7 +109,8 @@ if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ( ! -f "${ESHU_E2E_ESHU_BINARY}" || ! -x
   exit 1
 fi
 # The neo4j service pulls the digest-pinned neo4j:2026-community image that
-# docker-compose.neo4j.yml names; `up --build` rebuilds only the Eshu images.
+# docker-compose.neo4j.yml names; the Eshu/mock services use prebuilt GHCR
+# images (no `--build`).
 
 for tool in docker node; do
   command -v "$tool" >/dev/null 2>&1 || {
@@ -143,7 +148,9 @@ fi
 compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml")
 # shellcheck source=scripts/lib/ci-image-compose.sh
 source "$repo_root/scripts/lib/ci-image-compose.sh"
-eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"
+fi
 
 teardown() {
   local exit_code=$?
@@ -179,13 +186,14 @@ else
 fi
 
 echo "run-auth-mcp-e2e: bringing up a FRESH stack (project $project) — zero identities/providers required at boot"
-bash "${repo_root}/scripts/ci/compose.sh" "${compose_args[@]}" -- up -d --build --wait \
+bash "${repo_root}/scripts/ci/compose.sh" "${compose_args[@]}" -- up -d --wait \
   postgres neo4j db-migrate workspace-setup eshu mcp-server mock-oidc-idp mock-oidc-idp-admin mock-github
 
 api_base="http://${bind_addr}:${api_port}"
 mcp_base="http://${bind_addr}:${mcp_port}"
 echo "run-auth-mcp-e2e: probing readiness at $api_base and $mcp_base"
-for endpoint in "${api_base}/healthz" "${api_base}/readyz" "${mcp_base}/health"; do
+# eshu-api serves /health + /readyz (no /healthz); eshu-mcp serves /health.
+for endpoint in "${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"; do
   code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${endpoint}" || true)"
   if [[ "$code" != "200" ]]; then
     echo "run-auth-mcp-e2e: ${endpoint} returned ${code}; stack not ready" >&2

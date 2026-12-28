@@ -20,17 +20,21 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source from the upstream eshu checkout: the
-# deploy Compose files default their build context (and Dockerfile, specs/
-# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
-# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
-# one of the two explicitly so a build never silently anchors here.
+# By default the stack consumes prebuilt GHCR images named by the pinned
+# eshu-deploy compose (compose/docker-compose.e2e.yaml under
+# ESHU_DEPLOY_CHECKOUT) — no source build, so ESHU_REPO_ROOT is NOT
+# required. Image overrides are inherited by that compose file:
+# ESHU_IMAGE, ESHU_API_IMAGE, ESHU_MCP_IMAGE, ESHU_MOCK_OIDC_IMAGE, and
+# ESHU_MOCK_GITHUB_IMAGE. ESHU_REPO_ROOT is only used when explicitly set
+# (derived from ESHU_GO_ROOT=<root>/go when unset): it enables the
+# CI-image overlay (ESHU_CI_IMAGES=1) and the exact-source CLI build.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
   _go="${ESHU_GO_ROOT%/}"
   ESHU_REPO_ROOT="${_go%/go}"
 fi
-: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
-export ESHU_REPO_ROOT
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  export ESHU_REPO_ROOT
+fi
 # Same static-OIDC fixture defaults as run-auth-mcp-e2e.sh: this repo's own
 # fixture variant, unless the caller pinned one explicitly. The deploy stack
 # mounts both natively via these env vars (eshu-deploy#121), so no compose
@@ -101,10 +105,10 @@ run_credentialless() {
 }
 
 echo "verify-auth-mcp-e2e-sensitivity: bringing up the base stack (project $project)"
-bash "${repo_root}/scripts/ci/compose.sh" "${base_compose[@]}" -- up -d --build --wait \
+bash "${repo_root}/scripts/ci/compose.sh" "${base_compose[@]}" -- up -d --wait \
 	postgres neo4j db-migrate workspace-setup eshu mcp-server
 
-for endpoint in "${api_base}/healthz" "${mcp_base}/health"; do
+for endpoint in "${api_base}/health" "${mcp_base}/health"; do
 	code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${endpoint}" || true)"
 	if [[ "$code" != "200" ]]; then
 		echo "verify-auth-mcp-e2e-sensitivity: ${endpoint} returned ${code}; stack not ready" >&2

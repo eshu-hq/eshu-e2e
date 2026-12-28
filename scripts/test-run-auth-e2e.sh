@@ -18,7 +18,9 @@ for tool in docker node go; do
   chmod +x "$fake_bin/$tool"
 done
 
-if out="$(env -u ESHU_DEPLOY_CHECKOUT ESHU_REPO_ROOT="$repo_root" PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
+# Also unset ESHU_REPO_ROOT/ESHU_GO_ROOT: prebuilt-image runs must not
+# require them, so the failure must name ESHU_DEPLOY_CHECKOUT, not them.
+if out="$(env -u ESHU_DEPLOY_CHECKOUT -u ESHU_REPO_ROOT -u ESHU_GO_ROOT PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
   echo "FAIL: run-auth-e2e.sh succeeded without ESHU_DEPLOY_CHECKOUT" >&2
   exit 1
 fi
@@ -31,7 +33,7 @@ fi
 # (naming the path) instead of silently falling back to a source build.
 printf 'not a binary\n' >"$fake_bin/not-executable"
 chmod 644 "$fake_bin/not-executable"
-if out="$(ESHU_REPO_ROOT="$repo_root" ESHU_E2E_ESHU_BINARY="$fake_bin/not-executable" PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
+if out="$(env -u ESHU_REPO_ROOT -u ESHU_GO_ROOT ESHU_E2E_ESHU_BINARY="$fake_bin/not-executable" PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
   echo "FAIL: run-auth-e2e.sh succeeded with a non-executable ESHU_E2E_ESHU_BINARY" >&2
   exit 1
 fi
@@ -119,5 +121,47 @@ if [[ -n "${ESHU_DEPLOY_CHECKOUT:-}" && -f "${ESHU_DEPLOY_CHECKOUT}/compose/dock
 else
   echo "SKIP: render check (ESHU_DEPLOY_CHECKOUT unset or missing compose/docker-compose.e2e.yaml)"
 fi
+
+# Prebuilt-image contract: no wrapper hard-requires ESHU_REPO_ROOT, builds
+# images, or probes the API satellite's nonexistent /healthz. The API
+# readiness probes are /health + /readyz; MCP keeps /health.
+for script in run-auth-e2e.sh run-auth-mcp-e2e.sh verify-auth-mcp-e2e-sensitivity.sh; do
+  f="$repo_root/scripts/$script"
+  bash -n "$f"
+  if grep -Fq 'up -d --build' "$f"; then
+    echo "FAIL: scripts/$script still builds images (up -d --build)" >&2
+    exit 1
+  fi
+  if grep -Fq '${ESHU_REPO_ROOT:?' "$f"; then
+    echo "FAIL: scripts/$script still hard-requires ESHU_REPO_ROOT" >&2
+    exit 1
+  fi
+  if grep -Fq '${api_base}/healthz' "$f"; then
+    echo "FAIL: scripts/$script probes API /healthz (satellite serves /health + /readyz)" >&2
+    exit 1
+  fi
+done
+if ! grep -Fq 'for endpoint in /health /readyz' "$repo_root/scripts/run-auth-e2e.sh"; then
+  echo "FAIL: run-auth-e2e.sh API readiness probe is not /health + /readyz" >&2
+  exit 1
+fi
+if ! grep -Fq '"${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"' "$repo_root/scripts/run-auth-mcp-e2e.sh"; then
+  echo "FAIL: run-auth-mcp-e2e.sh readiness probes are not API /health+/readyz and MCP /health" >&2
+  exit 1
+fi
+if ! grep -Fq '"${api_base}/health" "${mcp_base}/health"' "$repo_root/scripts/verify-auth-mcp-e2e-sensitivity.sh"; then
+  echo "FAIL: verify-auth-mcp-e2e-sensitivity.sh readiness probes are not API/MCP /health" >&2
+  exit 1
+fi
+for script in run-auth-e2e.sh run-auth-mcp-e2e.sh; do
+  if ! grep -Fq 'ESHU_MOCK_OIDC_IMAGE' "$repo_root/scripts/$script"; then
+    echo "FAIL: scripts/$script does not document GHCR image overrides" >&2
+    exit 1
+  fi
+  if ! grep -Fq 'if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then' "$repo_root/scripts/$script"; then
+    echo "FAIL: scripts/$script does not gate the CI-image overlay on ESHU_REPO_ROOT" >&2
+    exit 1
+  fi
+done
 
 echo "PASS: run-auth-e2e.sh contract checks passed"
