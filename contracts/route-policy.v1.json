@@ -1,0 +1,2655 @@
+{
+  "$schema_note": "Pinned catalog-sweep policy in the exact SweepPolicy shape authMcpE2ECatalogSweep.ts loads (disclosurePattern/disclosureFlags/rows). Replaces the drifted Go-test derivation (upstream internal/query/toolcatalog, TestCatalogSweepPolicy): that package/test no longer exists upstream (verified at cdeaa674bd; the test now lives at go/internal/apicontract/toolcatalog as TestCatalogSweepDisclosurePatternCompiles only).",
+  "source": {
+    "repo": "eshu-hq/eshu",
+    "commit": "cdeaa674bd",
+    "path": "go/internal/apicontract/toolcatalog/tools.generated.json",
+    "artifact_version": "v2",
+    "tool_count": 221
+  },
+  "sync": "Refresh with scripts/refresh-route-policy-contract.sh <path-to-tools.generated.json> after the upstream tool catalog changes, then review the diff. DERIVED constraint: the upstream route-class predicates the deleted Go test used (IsSharedKeyOnlyRoute / ScopedHTTPRouteSupportsTenantFilter / IsPendingRowFilteringRoute) have no current upstream equivalent found at cdeaa674bd, so every row is pinned class=allowlisted with accept=[ok] and arguments={}. Rows needing seeded arguments, tolerant not_found acceptance, or shared_key_only classification must be curated here by hand (with the reason recorded) until upstream re-publishes a class derivation.",
+  "disclosurePattern": "\\b403\\b|shared[- ]key|shared ESHU_API_KEY|refused",
+  "disclosureFlags": "i",
+  "rows": [
+    {
+      "tool": "find_code",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_symbol",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/symbols/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "inspect_code_inventory",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/structure/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_import_dependencies",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/imports/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "inspect_call_graph_metrics",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/call-graph/metrics",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "trace_route_callers",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/routes/callers",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_code_topic",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/topics/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_hardcoded_secrets",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/security/secrets/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_code_relationship_story",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_callers",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_callees",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_all_callers",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_all_callees",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_cross_repo_callers",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_cross_repo_callees",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_importers",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=find_cross_repo_importers",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=class_hierarchy",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=cross_repo_class_hierarchy",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=overrides",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=cross_repo_overrides",
+      "method": "POST",
+      "path": "/api/v0/code/relationships/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_code_relationships",
+      "label": "query_type=dead_code",
+      "method": "POST",
+      "path": "/api/v0/code/dead-code",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_dead_code",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/dead-code",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_dead_code",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/dead-code/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_cross_repo_dead_code",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/dead-code/cross-repo",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_dead_iac",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/iac/dead",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_unmanaged_resources",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/iac/unmanaged-resources",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_iac_management_status",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/iac/management-status",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "explain_iac_management_status",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/iac/management-status/explain",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "propose_terraform_import_plan",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/iac/terraform-import-plan/candidates",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "compose_replatforming_plan",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/replatforming/plans",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_aws_runtime_drift_findings",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/aws/runtime-drift/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_terraform_config_state_drift_findings",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/terraform/config-state-drift/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_replatforming_rollups",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/replatforming/rollups",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_unmanaged_resource_owners",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/replatforming/ownership-packets",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "calculate_cyclomatic_complexity",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/complexity",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_most_complex_functions",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/complexity",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "inspect_code_quality",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/quality/inspect",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_code_divergence",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/divergence/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_code_divergence",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/divergence/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "report_code_divergence",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/divergence/report",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "execute_cypher_query",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/cypher",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "visualize_graph_query",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/visualize",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_registry_bundles",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/bundles",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_indexed_repositories",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repository_stats",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/stats",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "execute_language_query",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/language-query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_function_call_chain",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/call-chain",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "compare_code_paths",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/call-chain/compare",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "dispatch_taint_path",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/flow/taint-path",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "dispatch_reaching_def",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/flow/reaching-def",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "dispatch_cfg_summary",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/flow/cfg-summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "dispatch_pdg_summary",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/flow/pdg-summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_repositories_by_language",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/by-language/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_repositories_by_language",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/by-language",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repository_language_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/language-inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_ecosystem_overview",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ecosystem/overview",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_graph_summary_packet",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/ecosystem/graph-summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_contract_impact",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/contracts",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "trace_deployment_chain",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/trace-deployment-chain",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_deployment_config",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/deployment-config-influence",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_blast_radius",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/blast-radius",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_infra_resources",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/infra/resources/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_resource",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/resource-investigation",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=what_deploys",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=what_provisions",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=who_consumes_xrd",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=module_consumers",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=what_runs_image",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_infra_relationships",
+      "label": "query_type=what_runs_lambda_image",
+      "method": "POST",
+      "path": "/api/v0/infra/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repo_summary",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/stats",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repo_context",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/context",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_relationship_evidence",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/evidence/relationships/{resolved_id}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "analyze_pre_change_impact",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/pre-change",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "plan_developer_change",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/developer-change-plan",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_package_registry_packages",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/packages",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_package_registry_versions",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/versions",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repo_story",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repository_coverage",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/coverage",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "trace_resource_to_code",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/trace-resource-to-code",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "explain_dependency_path",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/explain-dependency-path",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "find_change_surface",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/change-surface",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_change_surface",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/change-surface/investigate",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "compare_environments",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/compare/environments",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_infra_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/infra/resources/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_infra_resource_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/infra/resources/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_cloud_resource_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_cloud_runtime_drift_findings",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/cloud/runtime-drift/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_package_registry_dependencies",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/dependencies",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_package_registry_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/correlations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_admission_decisions",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/evidence/admission-decisions",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_package_registry_packages",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/packages/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_package_registry_package_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/packages/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_ci_cd_run_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ci-cd/run-correlations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_ci_cd_run_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ci-cd/run-correlations/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_ci_cd_run_correlation_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ci-cd/run-correlations/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_service_catalog_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/service-catalog/correlations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_codeowners_ownership",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/codeowners/ownership",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_kubernetes_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/kubernetes/correlations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_kubernetes_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/kubernetes/resources",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_kubernetes_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/kubernetes/resources/summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_kubernetes_topology",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/kubernetes/topology/{object_id}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_secrets_iam_identity_trust_chains",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/secrets-iam/identity-trust-chains",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_secrets_iam_privilege_posture_observations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/secrets-iam/privilege-posture-observations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_secrets_iam_secret_access_paths",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/secrets-iam/secret-access-paths",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_secrets_iam_posture_gaps",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/secrets-iam/posture-gaps",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_secrets_iam_posture",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/secrets-iam/posture-summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_observability_coverage_correlations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/observability/coverage/correlations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_vulnerability_scanner_read_contract",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/vulnerability-scanner/contract",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_container_image_identities",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/container-images/identities",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_container_image_tag_history",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/images/tag-history",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_supply_chain_impact_findings",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/impact/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_advisory_evidence",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/advisories/evidence",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "explain_supply_chain_impact",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/impact/explain",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_security_alert_reconciliations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/security-alerts/reconciliations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_sbom_attestation_attachments",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/sbom-attestations/attachments",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_supply_chain_impact_findings",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/impact/findings/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_supply_chain_impact_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/impact/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_security_alert_reconciliations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/security-alerts/reconciliations/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_security_alert_reconciliation_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/security-alerts/reconciliations/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_container_image_identities",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/container-images/identities/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_container_image_identity_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/container-images/identities/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_sbom_attestation_attachments",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/sbom-attestations/attachments/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_sbom_attestation_attachment_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/sbom-attestations/attachments/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_incident_context",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/incidents/{provider_incident_id}/context",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_work_item_evidence",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/work-items/evidence",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "derive_visualization_packet",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/visualizations/derive",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_generation_lifecycle",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/freshness/generations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_changed_since",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/freshness/changed-since",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repository_freshness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/freshness",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_service_changed_since",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/freshness/services/changed-since",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "resolve_entity",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/entities/resolve",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_entity_context",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/entities/{entity_id}/context",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_workload_context",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/workloads/{workload_id}/context",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_workload_story",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/workloads/{workload_id}/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_service_context",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/services/{workload_id}/context",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_service_story",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/services/{service_id|workload_id|service_name}/story",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_service_api_endpoints",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/services/{service_id|workload_id|service_name}/api-surface/endpoints",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_service_downstream_consumers",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/services/{service_id|workload_id|service_name}/downstream-consumers",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_service",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/investigations/services/{service_id|service_name}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_service_intelligence_report",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/services/{service_id|workload_id|service_name}/intelligence-report",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_file_content",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/files/read",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_file_lines",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/files/lines",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_entity_content",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/entities/read",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "build_evidence_citation_packet",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/evidence/citations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_file_content",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/files/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_entity_content",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/entities/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_documentation_findings",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/findings",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_documentation_facts",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/facts",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_documentation_evidence_packet",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/findings/{finding_id}/evidence-packet",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "check_documentation_evidence_packet_freshness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/evidence-packets/{packet_id}/freshness",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_query_playbooks",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/query-playbooks",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "resolve_query_playbook",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/query-playbooks/resolve",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_investigation_workflows",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/investigation-workflows",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "resolve_investigation_workflow",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/investigation-workflows/resolve",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "export_supply_chain_impact_packet",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/investigations/supply-chain/impact/packet",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "export_deployable_unit_packet",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/investigations/deployable-unit/packet",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "export_cloud_runtime_drift_packet",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/investigations/drift/packet",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_semantic_documentation_observations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/semantic/documentation-observations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_semantic_code_hints",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/semantic/code-hints",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_semantic_context",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/search/semantic",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_documentation_findings",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/findings/count",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_documentation_finding_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/findings/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_component_extensions",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/component-extensions",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_component_extension_diagnostics",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/component-extensions/{component_id}/diagnostics",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_collector_extraction_readiness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/collector-extraction-readiness",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_collector_extraction_readiness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/collector-extraction-readiness/{family}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_fact_schema_versions",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/fact-schema-versions",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_fact_schema_version",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/fact-schema-versions/{fact_kind}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_collectors",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/collectors",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_ingesters",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/ingesters",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_ingester_status",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/ingesters/repository",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_index_status",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/index-status",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_hosted_readiness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/hosted-readiness",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_collector_readiness",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/collector-readiness",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_operator_control_plane",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/operator-control-plane",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_dead_letter_work_items",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/admin/dead-letters/query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_reducer_input_invalid_facts",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/admin/input-invalid-facts/query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_changed_since_poisoned_links",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/admin/changed-since/poisoned-links/query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_freshness_causality",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/freshness-causality",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_hosted_governance_status",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/governance",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_semantic_capability_status",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/semantic-extraction",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_answer_narration_status",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/status/answer-narration",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_capability_catalog",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/capabilities",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_surface_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/surface-inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "trace_exposure_path",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/trace-exposure-path",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "ask",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/ask",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_relationship_edges",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/relationships/edges",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_repository_files",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/tree",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_runtime_version_declarations",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/runtime-declarations/query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_dockerfile_installs",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/dockerfile-installs/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_php_configuration",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/content/php-config/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_ssm_host_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/ssm-host-inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_ssm_host_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/ssm-host-inventory/summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_cloud_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/resources",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_cloud_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/resources/summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_cloud_resource_types",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/resource-types",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_cloud_resource_relationships",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/resources/{id}/relationships",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_iac_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/iac/resources",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_dns_records",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/dns-records",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_terraform_providers",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/terraform/providers",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_terraform_modules",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/terraform/modules",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_deployment_config_inventory",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/deployment-config/query",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "trace_repo_to_infrastructure",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repositories/{repo_id}/deployed-infrastructure",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_toxic_exposure_combinations",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/toxic-combinations",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_compute_posture",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/compute-posture/summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_compute_posture",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/compute-posture",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_security_remediation_progress",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/remediation/progress",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "count_trusted_advisor_checks",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/trusted-advisor/checks/summary",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_trusted_advisor_checks",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/trusted-advisor/checks",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_trusted_advisor_resources",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/security/trusted-advisor/resources",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_security_group_rules",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/cloud/security-groups/rules",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "investigate_host_blast_radius",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/impact/host-blast-radius",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_observability_dashboards",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/observability/dashboards",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_observability_rules",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/observability/rules",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_observability_signals",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/observability/signals",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_incidents",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/incidents",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_pagerduty_services",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/incidents/services",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_escalation_policies",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/incidents/escalation-policies",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_oncall_schedule",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/incidents/oncall",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "resolve_resource_owners",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/ownership/resolve",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_container_images",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/images",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_package_dependency_chains",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/package-registry/dependency-chains",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_dependencies",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/dependencies",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_repository_manifest_dependencies",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/repository/manifest-dependencies",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_advisories",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/advisories",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_vulnerability_detail",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/vulnerabilities/{advisory_id}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_sbom_components",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/sbom-components",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_code_scanning_alerts",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/code-scanning/alerts",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_secret_scanning_alerts",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/supply-chain/secret-scanning/alerts",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_ci_cd_runs",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ci-cd/runs",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_ci_cd_deployments",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/ci-cd/deployments",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_vault_inventory",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/vault/inventory",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "list_work_items",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/work-items",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_work_item_detail",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/work-items/{work_item_key}",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "search_documentation",
+      "label": "default",
+      "method": "GET",
+      "path": "/api/v0/documentation/search",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "detect_changes",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/detect-changes",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    },
+    {
+      "tool": "get_repo_map",
+      "label": "default",
+      "method": "POST",
+      "path": "/api/v0/code/repo-map",
+      "class": "allowlisted",
+      "arguments": {},
+      "accept": [
+        "ok"
+      ]
+    }
+  ]
+}

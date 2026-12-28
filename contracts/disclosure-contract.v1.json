@@ -1,0 +1,15 @@
+{
+  "$schema_note": "Pinned copy of the Go catalog-sweep disclosure constants. Source of truth remains the upstream eshu repo; this file exists so the E2E repo never reads Go source at test time.",
+  "source": {
+    "repo": "eshu-hq/eshu",
+    "commit": "cdeaa674bd",
+    "path": "go/internal/apicontract/toolcatalog/catalog_test.go",
+    "symbols": [
+      "catalogSweepDisclosurePattern",
+      "catalogSweepDisclosureFlags"
+    ]
+  },
+  "sync": "Refresh: re-read the two constants at the path above in the upstream repo and update disclosurePattern/disclosureFlags verbatim (flags stay separate: Go applies them as an inline (?flags) prefix, JavaScript passes them to RegExp; an inline (?i) in the pattern is a SyntaxError in JS and compileDisclosurePattern rejects it). Review the diff like any fixture change.",
+  "disclosurePattern": "\\b403\\b|shared[- ]key|shared ESHU_API_KEY|refused",
+  "disclosureFlags": "i"
+}

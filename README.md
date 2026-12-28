@@ -1,0 +1,76 @@
+# eshu-e2e
+
+Cross-repo End-to-End runners for Eshu authentication and MCP identity,
+extracted from the `eshu` monorepo (the console e2e directory + `scripts/run-auth-*.sh`
+at `eshu-hq/eshu@cdeaa674bd`) so they can run against any checkout of the
+stack without living inside it.
+
+## What lives here
+
+- `e2e/runAuthE2E.ts` — browser-auth gate runner (setup wizard, local/OIDC/
+  declarative-provider sign-in, leakage scans). See `e2e/README-auth-mcp-e2e.md`.
+- `e2e/runAuthMcpE2E.ts` — MCP-identity gate runner (personal tokens,
+  GitHub-mapped grants, scripted RFC 9728 OAuth, credential-less leakage
+  module, opt-in `--module catalog-sweep`).
+- `e2e/auth*.ts` — the runners' modules and their Vitest unit tests.
+- `e2e/fixtures/` — OIDC static-config and declarative-provider fixtures,
+  including the client-secret files the stack mounts.
+- `src/` — the small set of console helpers the runners import (API client/
+  envelope, route catalog, route assertions), copied verbatim so `../src/...`
+  imports keep resolving. Refresh by re-copying from the upstream console app.
+- `scripts/` — live-run wrappers (`run-auth-e2e.sh`, `run-auth-mcp-e2e.sh`),
+  Vite-SSR runtime bootstraps, baseline manifest/sensitivity verifiers, and
+  their shell unit tests.
+- `testdata/golden/auth-mcp-e2e-baseline.json` — the named MCP-suite baseline
+  the manifest verifier compares reports against.
+- `contracts/` — pinned JSON contracts replacing the former Go-source reads:
+  - `disclosure-contract.v1.json` — verbatim pin of the upstream Go
+    `catalogSweepDisclosurePattern`/`catalogSweepDisclosureFlags` constants.
+  - `route-policy.v1.json` — catalog-sweep tool→route→class policy generated
+    from the upstream tool catalog. Each contract carries a `sync` note;
+    refresh the route policy with `scripts/refresh-route-policy-contract.sh`.
+
+## Unit tests (no stack required)
+
+```sh
+npm ci
+npm run typecheck   # tsc -p e2e/tsconfig.json
+npm test            # vitest run (e2e/**/*.test.ts)
+bash scripts/test-run-auth-e2e.sh
+bash scripts/test-verify-auth-mcp-e2e-manifest.sh
+bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
+bash scripts/test-route-policy-contract.sh
+```
+
+Node is pinned in `.nvmrc` (22.22.2).
+
+## Live runs (full stack required)
+
+The live gates boot the real Compose stack from an `eshu-deploy` checkout and
+drive it with Playwright:
+
+```sh
+export ESHU_DEPLOY_CHECKOUT=/path/to/eshu-deploy   # required
+# either point at the upstream Go tree to build the exact-source CLI:
+export ESHU_GO_ROOT=/path/to/eshu/go
+# ...or supply a prebuilt CLI and skip the build:
+export ESHU_E2E_ESHU_BINARY=/path/to/eshu
+bash scripts/run-auth-e2e.sh
+bash scripts/run-auth-mcp-e2e.sh            # full MCP-identity suite
+bash scripts/run-auth-mcp-e2e.sh --module catalog-sweep
+```
+
+Live browser runs serve the console through Vite (`vite.config.ts` here
+carries only the `/eshu-api` proxy). Set `ESHU_CONSOLE_ROOT` to a console
+checkout to serve its UI, or `ESHU_E2E_VITE_CONFIG` to its vite config.
+Post-run verification: `scripts/verify-auth-mcp-e2e-manifest.sh`,
+`scripts/verify-auth-mcp-e2e-sensitivity.sh`; recapture the baseline with
+`scripts/refresh-auth-mcp-e2e-baseline.sh` after an intentional step change.
+
+## Provenance and syncing
+
+Seeded from `eshu-hq/eshu@cdeaa674bd` (Wave 0D extraction). Comments citing
+upstream Go/console paths describe where the asserted behavior lives upstream;
+they are documentation, not build inputs — this repo never reads Go source or
+the parent monorepo at test time. When upstream changes the runners, fixtures,
+disclosure constants, or tool catalog, re-copy/refresh and review the diff.
