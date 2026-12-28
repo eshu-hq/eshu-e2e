@@ -55,9 +55,6 @@ if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
 fi
 : "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
 export ESHU_REPO_ROOT
-# This repo's own root, for the fixture override mount (see
-# e2e/fixtures/docker-compose.e2e-fixtures.override.yaml).
-export ESHU_E2E_ROOT="${repo_root}"
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
@@ -97,6 +94,10 @@ export ESHU_E2E_MOCK_GITHUB_PORT="$mock_github_port"
 # fixture variant with the matching port (docker-compose.e2e.yaml's
 # ESHU_E2E_OIDC_STATIC_CONFIG_PATH comment has the full story).
 export ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config-mcp-e2e.json"
+# Companion client-secret fixture (shared with run-auth-e2e.sh): the deploy
+# stack mounts it natively via this env (eshu-deploy#121), so no compose
+# override file is needed.
+export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH:-${repo_root}/e2e/fixtures/oidc-static-client-secret}"
 # A prebuilt CLI was explicitly configured: fail closed when it is not
 # executable instead of silently falling back to building from source.
 if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ( ! -f "${ESHU_E2E_ESHU_BINARY}" || ! -x "${ESHU_E2E_ESHU_BINARY}" ) ]]; then
@@ -139,7 +140,7 @@ fi
 # The e2e stack moved to eshu-deploy under #8871: the Compose file comes
 # from the ESHU_DEPLOY_CHECKOUT checkout (CI pins the extraction commit).
 : "${ESHU_DEPLOY_CHECKOUT:?ESHU_DEPLOY_CHECKOUT must point at an eshu-hq/eshu-deploy checkout; the gate workflow checks it out at the pinned extraction commit}"
-compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -f "${repo_root}/e2e/fixtures/docker-compose.e2e-fixtures.override.yaml")
+compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml")
 # shellcheck source=scripts/lib/ci-image-compose.sh
 source "$repo_root/scripts/lib/ci-image-compose.sh"
 eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"

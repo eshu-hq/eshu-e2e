@@ -79,11 +79,10 @@ bash scripts/run-auth-mcp-e2e.sh --module catalog-sweep
 `ESHU_REPO_ROOT` must be the upstream `eshu` checkout root (the tree
 holding `Dockerfile` and `specs/ci-images.v1.json`) — the wrappers refuse to
 run compose builds anchored at this e2e repo. The OIDC static fixtures ship
-here: the wrappers export `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` (absolute,
-into `e2e/fixtures/`) and pass
-`e2e/fixtures/docker-compose.e2e-fixtures.override.yaml`, which remounts
-the client-secret fixture from this repo over the deploy file's hardcoded
-`./apps/console/...` path.
+here: the wrappers export `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` and
+`ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH` (absolute, into
+`e2e/fixtures/`), which the deploy compose mounts natively at
+`/e2e/oidc-static-config.json` and `/e2e/oidc-static-client-secret`.
 
 Live browser runs serve the console through Vite (`vite.config.ts` here
 carries only the `/eshu-api` proxy). Set `ESHU_CONSOLE_ROOT` to a console

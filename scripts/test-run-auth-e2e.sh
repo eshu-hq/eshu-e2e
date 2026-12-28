@@ -53,4 +53,71 @@ for var in ESHU_E2E_SETUP_TOKEN ESHU_E2E_DECLARATIVE_FILE ESHU_E2E_DECLARATIVE_L
   fi
 done
 
+# eshu-e2e#2: the deploy stack parameterizes the OIDC static client-secret
+# mount natively (ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH, eshu-deploy#121),
+# so every runner must export this repo's fixture secret and no runner may
+# pass the former docker-compose.e2e-fixtures override workaround.
+secret_export='export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH:-${repo_root}/e2e/fixtures/oidc-static-client-secret}"'
+for script in run-auth-e2e.sh run-auth-mcp-e2e.sh verify-auth-mcp-e2e-sensitivity.sh; do
+  if ! grep -Fq "$secret_export" "$repo_root/scripts/$script"; then
+    echo "FAIL: scripts/$script does not export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH from e2e/fixtures/oidc-static-client-secret" >&2
+    exit 1
+  fi
+done
+
+override_name='docker-compose.e2e-fixtures.override.yaml'
+if [[ -e "$repo_root/e2e/fixtures/$override_name" ]]; then
+  echo "FAIL: temporary workaround e2e/fixtures/$override_name still exists" >&2
+  exit 1
+fi
+for f in scripts/run-auth-e2e.sh scripts/run-auth-mcp-e2e.sh scripts/verify-auth-mcp-e2e-sensitivity.sh scripts/ci/compose.sh README.md AGENTS.md; do
+  if grep -Fq "$override_name" "$repo_root/$f"; then
+    echo "FAIL: $f still references $override_name" >&2
+    exit 1
+  fi
+done
+if grep -Fq "$override_name" "$repo_root"/e2e/*.ts "$repo_root"/scripts/lib/*.sh 2>/dev/null; then
+  echo "FAIL: e2e/ or scripts/lib/ still references $override_name" >&2
+  exit 1
+fi
+
+# Render check (when a deploy checkout + real Docker are available): with the
+# runners' exported env and NO override file, the deploy compose must mount
+# both fixtures from this repo. Skipped explicitly, never silently, when
+# ESHU_DEPLOY_CHECKOUT is unset (e.g. the unit CI job, which does not check
+# out eshu-deploy).
+if [[ -n "${ESHU_DEPLOY_CHECKOUT:-}" && -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" ]]; then
+  # Restore the pre-stub PATH so `docker` is the real CLI, not the fake above.
+  saved_path="$PATH"
+  fake_prefix="$fake_bin:"
+  PATH="${saved_path#"$fake_prefix"}"
+  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    rendered="$(
+      ESHU_DEPLOY_CHECKOUT="$ESHU_DEPLOY_CHECKOUT" \
+      ESHU_REPO_ROOT="${ESHU_REPO_ROOT:-$repo_root}" \
+      ESHU_E2E_PROJECT_NAME="eshu-e2e-auth-contract" \
+      ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config.json" \
+      ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH:-${repo_root}/e2e/fixtures/oidc-static-client-secret}" \
+      docker compose -p eshu-e2e-auth-contract -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" config
+    )"
+    PATH="$saved_path"
+    for mount in \
+      "source: ${repo_root}/e2e/fixtures/oidc-static-config.json" \
+      "target: /e2e/oidc-static-config.json" \
+      "source: ${repo_root}/e2e/fixtures/oidc-static-client-secret" \
+      "target: /e2e/oidc-static-client-secret"; do
+      if ! printf '%s\n' "$rendered" | grep -Fq "$mount"; then
+        echo "FAIL: docker compose config (no override) does not render mount: $mount" >&2
+        exit 1
+      fi
+    done
+    echo "render check: deploy compose mounts both OIDC fixtures from this repo without an override"
+  else
+    PATH="$saved_path"
+    echo "SKIP: render check (no real docker compose available)"
+  fi
+else
+  echo "SKIP: render check (ESHU_DEPLOY_CHECKOUT unset or missing compose/docker-compose.e2e.yaml)"
+fi
+
 echo "PASS: run-auth-e2e.sh contract checks passed"

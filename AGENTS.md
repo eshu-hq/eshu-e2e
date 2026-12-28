@@ -21,8 +21,9 @@ This repo holds the cross-repo Auth/MCP E2E runners extracted from the
   `eshu` checkout root (holding `Dockerfile` + `specs/ci-images.v1.json`);
   the wrappers derive it as `${ESHU_GO_ROOT%/go}` when unset and refuse to
   anchor builds at this repo. Fixtures ship here: the wrappers export
-  absolute `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` / `ESHU_E2E_ROOT` and pass
-  `e2e/fixtures/docker-compose.e2e-fixtures.override.yaml`. Never point a
+  absolute `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` /
+  `ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH` into `e2e/fixtures/`, which the
+  deploy compose mounts natively. Never point a
   live gate at a long-lived operator stack — the suites own a fresh
   stack's lifecycle by design.
 - A bug fix starts with a failing unit test (Vitest under `e2e/` or a shell
