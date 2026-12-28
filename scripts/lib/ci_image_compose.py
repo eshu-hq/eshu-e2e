@@ -16,6 +16,15 @@ from typing import Any
 
 
 _PIN = re.compile(r"^ghcr\.io/[a-z0-9][a-z0-9._/-]*(?::[a-zA-Z0-9._-]+)?@sha256:[0-9a-f]{64}$")
+# Prebuilt images the deploy Compose stack names directly (eshu, eshu-api,
+# eshu-mcp, mock-*): published to GHCR under eshu-hq and digest-pinned by
+# that stack. The digest is MANDATORY: a bare or tag-only reference is
+# mutable, so it must never skip mirroring/validation. Digest-pinned
+# images need no CI mirror, so mirror mode approves them alongside the
+# ledger allowlist instead of rejecting them.
+_ESHU_GHCR = re.compile(
+    r"^ghcr\.io/eshu-hq/[a-z0-9._-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"
+)
 _REQUIRED = frozenset({"postgres-alpine", "neo4j-community", "xx", "golang", "alpine"})
 
 
@@ -79,11 +88,63 @@ def _approved_images(
     allowlist: set[str] = set()
     for image in raw_allowlist:
         if (not isinstance(image, str) or not _PIN.fullmatch(image)
-                or not image.startswith("ghcr.io/eshu-hq/nornicdb-")
+                or not image.startswith("ghcr.io/eshu-hq/")
                 or image in allowlist):
             raise OverlayError("invalid or duplicate runtime image allowlist entry")
         allowlist.add(image)
     return runtime, build_args, frozenset(allowlist)
+
+
+def _is_approved_prebuilt(image: str) -> bool:
+    """Recognize prebuilt ghcr.io/eshu-hq/ images (eshu*, mock-*)."""
+    return _ESHU_GHCR.fullmatch(image) is not None
+
+
+def check_prebuilt_contract(
+    config: dict[str, Any], contract: dict[str, Any]
+) -> None:
+    """Fail closed unless every rendered image is approved prebuilt.
+
+    Approval is exactly the in-repo contract
+    (contracts/e2e-prebuilt-images.v1.json): a digest-pinned
+    ghcr.io/eshu-hq/ image matching the contract pattern, or one of the
+    explicitly reviewed infra images named verbatim. A local ``build:``
+    is also refused: building would pull unreviewed base images, which
+    is what the prebuilt path exists to avoid.
+    """
+    if contract.get("version") != 1:
+        raise OverlayError("unsupported prebuilt image contract")
+    pattern = contract.get("ghcr_digest_pinned_pattern")
+    if not isinstance(pattern, str) or not pattern:
+        raise OverlayError("prebuilt image contract is missing its GHCR pattern")
+    try:
+        ghcr = re.compile(pattern)
+    except re.error as error:
+        raise OverlayError("invalid GHCR pattern in prebuilt image contract") from error
+    infra = contract.get("approved_infra_images")
+    if not isinstance(infra, list) or not infra or not all(
+        isinstance(image, str) and image for image in infra
+    ):
+        raise OverlayError("prebuilt image contract is missing approved infra images")
+    approved_infra = frozenset(infra)
+    services = _object(config.get("services"), "rendered services")
+    if not services:
+        raise OverlayError("rendered stack has no services")
+    for name, raw in services.items():
+        if not isinstance(name, str):
+            raise OverlayError("invalid service name")
+        service = _object(raw, "rendered service")
+        if "build" in service:
+            raise OverlayError(
+                f"unapproved local build in service {name}: "
+                "prebuilt CI mode runs published images only"
+            )
+        image = service.get("image")
+        if not isinstance(image, str) or not image:
+            raise OverlayError(f"missing image in service {name}")
+        if ghcr.fullmatch(image) or image in approved_infra:
+            continue
+        raise OverlayError(f"unapproved prebuilt image in service {name}: {image}")
 
 
 def _is_docker_hub(image: str) -> bool:
@@ -125,6 +186,8 @@ def build_overlay(
                 changes["image"] = runtime[image]
             elif image in runtime.values():
                 pass  # Already approved, as with an explicit pin override.
+            elif _is_approved_prebuilt(image):
+                pass  # Prebuilt ghcr.io/eshu-hq/ image; no CI mirror needed.
             elif _is_docker_hub(image):
                 raise OverlayError(f"uncovered Docker Hub image in service {name}")
             elif image not in allowed_existing:
@@ -159,14 +222,24 @@ def build_overlay(
 
 
 def main() -> int:
-    """Parse effective config and print only the safe override JSON."""
+    """Validate prebuilt images, or print only the safe override JSON."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--root", required=True, type=pathlib.Path)
-    parser.add_argument("--ledger", required=True, type=pathlib.Path)
+    parser.add_argument("--root", type=pathlib.Path)
+    parser.add_argument("--ledger", type=pathlib.Path)
+    parser.add_argument("--check-prebuilt-contract", type=pathlib.Path)
     args = parser.parse_args()
     try:
-        ledger = _object(json.loads(args.ledger.read_text(encoding="utf-8")), "ledger")
         config = _object(json.load(sys.stdin), "rendered config")
+        if args.check_prebuilt_contract is not None:
+            contract = _object(
+                json.loads(args.check_prebuilt_contract.read_text(encoding="utf-8")),
+                "prebuilt image contract",
+            )
+            check_prebuilt_contract(config, contract)
+            return 0
+        if args.root is None or args.ledger is None:
+            raise OverlayError("--root and --ledger are required in overlay mode")
+        ledger = _object(json.loads(args.ledger.read_text(encoding="utf-8")), "ledger")
         overlay = build_overlay(config, ledger, args.root)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"ci-image-compose: {error}", file=sys.stderr)

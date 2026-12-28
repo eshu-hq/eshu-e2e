@@ -1,0 +1,48 @@
+{
+  "$schema_note": "Pinned fidelity contract for the synthetic mock IdPs in cmd/mock-*. Each provider lists the exact endpoint paths, HTTP status codes, and JSON/XML/claim keys the upstream Eshu connectors and verifiers consume. The Go contract tests in each cmd/mock-*/server_test.go load this file and assert the live handlers satisfy every entry, so drift in a mock (or in this pin) fails the test. Tests never read upstream repos at test time.",
+  "version": 1,
+  "sync": "Refresh: re-read the upstream connector/verifier shapes at the commit below and update any changed path, status, or key here, in the cmd/mock-* handlers, and in their tests, in one diff. GitHub: githubTokenResponse, githubUser, githubEmail, githubOrgMembership, and githubTeam (note the org endpoint is /user/memberships/orgs, not /user/orgs) plus the unauthenticated API-root probe. OIDC: the coreos/go-oidc discovery fields and ID-token claims the OIDC connector/verifier require. SAML: the metadata (EntityDescriptor/IDPSSODescriptor/X509Certificate/SingleSignOnService) and signed Response attributes (email, groups, NameID, Issuer, InResponseTo) the SAML verifier requires. Review the diff like any fixture change.",
+  "source": {
+    "repo": "eshu-hq/eshu",
+    "commit": "a016ad4f7b",
+    "also_repos": [
+      "eshu-hq/eshu-api"
+    ],
+    "paths": [
+      "go/internal/githublogin/connector.go",
+      "go/internal/githublogin/provider_connection_test_probe.go",
+      "go/internal/oidclogin/connector.go",
+      "go/internal/oidclogin (coreos/go-oidc Provider.Verifier discovery + ID token claims)",
+      "go/internal/samllogin (SAML metadata + signed Response verifier, email/groups attributes)"
+    ]
+  },
+  "providers": {
+    "mock-github": {
+      "endpoints": [
+        {"id": "authorize", "method": "GET", "path": "/login/oauth/authorize", "status": 302, "redirect_query_keys": ["code", "state"]},
+        {"id": "access_token_ok", "method": "POST", "path": "/login/oauth/access_token", "status": 200, "json_keys": ["access_token", "token_type", "scope"]},
+        {"id": "access_token_bad_code", "method": "POST", "path": "/login/oauth/access_token", "status": 200, "json_keys": ["error", "error_description"], "error_value": "bad_verification_code"},
+        {"id": "user", "method": "GET", "path": "/user", "status": 200, "json_keys": ["id", "login"], "unauthenticated_status": 401},
+        {"id": "user_emails", "method": "GET", "path": "/user/emails", "status": 200, "json_array_item_keys": ["email", "primary", "verified"], "unauthenticated_status": 401},
+        {"id": "user_org_memberships", "method": "GET", "path": "/user/memberships/orgs", "status": 200, "json_array_item_keys": ["state", "organization"], "nested_keys": {"organization": ["login"]}, "unauthenticated_status": 401, "page2_empty": true},
+        {"id": "user_teams", "method": "GET", "path": "/user/teams", "status": 200, "json_array_item_keys": ["slug", "organization"], "nested_keys": {"organization": ["login"]}, "unauthenticated_status": 401, "page2_empty": true},
+        {"id": "root", "method": "GET", "path": "/", "status": 200, "json_keys": ["current_user_url"], "unauthenticated_status": 200}
+      ]
+    },
+    "mock-oidc-idp": {
+      "endpoints": [
+        {"id": "discovery", "method": "GET", "path": "/.well-known/openid-configuration", "status": 200, "json_keys": ["issuer", "authorization_endpoint", "token_endpoint", "jwks_uri", "response_types_supported", "subject_types_supported", "id_token_signing_alg_values_supported"]},
+        {"id": "authorize", "method": "GET", "path": "/authorize", "status": 302, "redirect_query_keys": ["code", "state"]},
+        {"id": "token_ok", "method": "POST", "path": "/token", "status": 200, "json_keys": ["access_token", "id_token", "token_type"], "id_token_claims": ["iss", "sub", "aud", "exp", "iat", "email", "groups"]},
+        {"id": "token_bad_code", "method": "POST", "path": "/token", "status": 400},
+        {"id": "jwks", "method": "GET", "path": "/jwks", "status": 200, "json_keys": ["keys"]}
+      ]
+    },
+    "mock-saml-idp": {
+      "endpoints": [
+        {"id": "metadata", "method": "GET", "path": "/metadata", "status": 200, "xml_root": "EntityDescriptor", "xml_attributes": ["entityID"], "xml_contains": ["IDPSSODescriptor", "X509Certificate", "SingleSignOnService"]},
+        {"id": "sso", "method": "GET+POST", "path": "/sso", "status": 200, "bindings": ["urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect", "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"], "response_form_field": "SAMLResponse", "assertion_fields": ["NameID", "Issuer", "InResponseTo"], "assertion_attributes": ["email", "groups"], "signed": true}
+      ]
+    }
+  }
+}

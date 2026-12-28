@@ -18,6 +18,12 @@ stack without living inside it.
 - `src/` — the small set of console helpers the runners import (API client/
   envelope, route catalog, route assertions), copied verbatim so `../src/...`
   imports keep resolving. Refresh by re-copying from the upstream console app.
+- `cmd/mock-oidc-idp/`, `cmd/mock-github/`, `cmd/mock-saml-idp/` — the
+  synthetic E2E identity providers (standalone Go module
+  `github.com/eshu-hq/eshu-e2e`, local `internal/buildinfo`), published as
+  `ghcr.io/eshu-hq/mock-oidc-idp`, `ghcr.io/eshu-hq/mock-github`, and
+  `ghcr.io/eshu-hq/mock-saml-idp` by
+  `.github/workflows/docker-publish-mocks.yml` from `docker/*.Dockerfile`.
 - `scripts/` — live-run wrappers (`run-auth-e2e.sh`, `run-auth-mcp-e2e.sh`),
   Vite-SSR runtime bootstraps, baseline manifest/sensitivity verifiers, and
   their shell unit tests.
@@ -29,6 +35,19 @@ stack without living inside it.
   - `route-policy.v1.json` — catalog-sweep tool→route→class policy generated
     from the upstream tool catalog. Each contract carries a `sync` note;
     refresh the route policy with `scripts/refresh-route-policy-contract.sh`.
+  - `e2e-prebuilt-images.v1.json` — allowlist for the GitHub Actions
+    prebuilt path in `scripts/ci/compose.sh`: any digest-pinned
+    `ghcr.io/eshu-hq/*@sha256:<64hex>` image plus the explicitly reviewed
+    infra images the deploy E2E compose renders (`postgres:18-alpine`,
+    digest-pinned `neo4j:2026-community`). Bare/tag-only GHCR images,
+    unapproved Docker Hub images, and local builds fail closed before
+    Compose runs (teardown `down` excepted).
+  - `mock-idp-fidelity.v1.json` — exact endpoint paths, HTTP status
+    codes, and JSON/XML/claim keys the upstream connectors and verifiers
+    expect from `mock-github`, `mock-oidc-idp`, and `mock-saml-idp`
+    (pinned against `eshu-hq/eshu@a016ad4f7b`). The Go contract tests in
+    each `cmd/mock-*/server_test.go` load it and assert the live handlers
+    satisfy every entry, so mock drift fails the test.
   - `tools.generated.snapshot.json` — vendored byte-exact copy of the pinned
     upstream tool catalog artifact
     (`go/internal/apicontract/toolcatalog/tools.generated.json` in
@@ -45,9 +64,11 @@ stack without living inside it.
 ## Unit tests (no stack required)
 
 ```sh
+go vet ./... && go test -race ./...   # mock IdP Go unit tests
 npm ci
 npm run typecheck   # tsc -p e2e/tsconfig.json
 npm test            # vitest run (e2e/**/*.test.ts)
+bash scripts/test-ci-image-compose.sh
 bash scripts/test-run-auth-e2e.sh
 bash scripts/test-verify-auth-mcp-e2e-manifest.sh
 bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
@@ -62,23 +83,26 @@ The live gates boot the real Compose stack from an `eshu-deploy` checkout and
 drive it with Playwright:
 
 ```sh
-export ESHU_DEPLOY_CHECKOUT=/path/to/eshu-deploy   # required
-# The stack builds Eshu images from an upstream checkout, so one of these
-# is required (ESHU_GO_ROOT is <root>/go; ESHU_REPO_ROOT is derived from it
-# as ${ESHU_GO_ROOT%/go} when unset):
-export ESHU_GO_ROOT=/path/to/eshu/go
-# ...or name the checkout root explicitly:
-export ESHU_REPO_ROOT=/path/to/eshu
-# A prebuilt CLI may replace the exact-source build (must be executable):
-export ESHU_E2E_ESHU_BINARY=/path/to/eshu
+export ESHU_DEPLOY_CHECKOUT=/path/to/eshu-deploy   # required (pinned compose)
+# The stack runs prebuilt GHCR images from that compose file by default
+# (no source build): override with ESHU_IMAGE, ESHU_API_IMAGE,
+# ESHU_MCP_IMAGE, ESHU_MOCK_OIDC_IMAGE, or ESHU_MOCK_GITHUB_IMAGE.
+# The CLI binary still needs one of:
+export ESHU_GO_ROOT=/path/to/eshu/go          # build the exact-source CLI
+export ESHU_E2E_ESHU_BINARY=/path/to/eshu     # ...or a prebuilt CLI (executable)
 bash scripts/run-auth-e2e.sh
 bash scripts/run-auth-mcp-e2e.sh            # full MCP-identity suite
 bash scripts/run-auth-mcp-e2e.sh --module catalog-sweep
 ```
 
-`ESHU_REPO_ROOT` must be the upstream `eshu` checkout root (the tree
-holding `Dockerfile` and `specs/ci-images.v1.json`) — the wrappers refuse to
-run compose builds anchored at this e2e repo. The OIDC static fixtures ship
+`ESHU_REPO_ROOT` is no longer required. Set it (or `ESHU_GO_ROOT`, from
+which it is derived as `${ESHU_GO_ROOT%/go}`) only for the exact-source
+CLI build or the CI-image overlay (`ESHU_CI_IMAGES=1`, which reads the
+upstream `specs/ci-images.v1.json` ledger); the wrappers call
+`eshu_ci_compose_prepare` only when it is explicitly set and run
+`docker compose ... up -d --wait` with no `--build`. The API readiness
+probe uses `/health` + `/readyz` (the standalone `eshu-api` satellite has
+no `/healthz`); MCP keeps `/health`. The OIDC static fixtures ship
 here: the wrappers export `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` and
 `ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH` (absolute, into
 `e2e/fixtures/`), which the deploy compose mounts natively at

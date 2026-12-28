@@ -20,17 +20,21 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source from the upstream eshu checkout: the
-# deploy Compose files default their build context (and Dockerfile, specs/
-# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
-# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
-# one of the two explicitly so a build never silently anchors here.
+# By default the stack consumes prebuilt GHCR images named by the pinned
+# eshu-deploy compose (compose/docker-compose.e2e.yaml under
+# ESHU_DEPLOY_CHECKOUT) — no source build, so ESHU_REPO_ROOT is NOT
+# required. Image overrides are inherited by that compose file:
+# ESHU_IMAGE, ESHU_API_IMAGE, ESHU_MCP_IMAGE, ESHU_MOCK_OIDC_IMAGE, and
+# ESHU_MOCK_GITHUB_IMAGE. ESHU_REPO_ROOT is only used when explicitly set
+# (derived from ESHU_GO_ROOT=<root>/go when unset): it enables the
+# CI-image overlay (ESHU_CI_IMAGES=1) and the exact-source CLI build.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
   _go="${ESHU_GO_ROOT%/}"
   ESHU_REPO_ROOT="${_go%/go}"
 fi
-: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
-export ESHU_REPO_ROOT
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  export ESHU_REPO_ROOT
+fi
 # Same static-OIDC fixture defaults as run-auth-mcp-e2e.sh: this repo's own
 # fixture variant, unless the caller pinned one explicitly. The deploy stack
 # mounts both natively via these env vars (eshu-deploy#121), so no compose
@@ -40,6 +44,8 @@ export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SE
 
 # shellcheck source=scripts/lib/auth_mcp_e2e_sensitivity.sh
 source "${repo_root}/scripts/lib/auth_mcp_e2e_sensitivity.sh"
+# shellcheck source=scripts/lib/wait_http.sh
+source "${repo_root}/scripts/lib/wait_http.sh"
 
 project="${ESHU_E2E_SENS_PROJECT_NAME:-eshu-e2e-auth-mcp-sens}"
 bind_addr="127.0.0.1"
@@ -101,13 +107,15 @@ run_credentialless() {
 }
 
 echo "verify-auth-mcp-e2e-sensitivity: bringing up the base stack (project $project)"
-bash "${repo_root}/scripts/ci/compose.sh" "${base_compose[@]}" -- up -d --build --wait \
+bash "${repo_root}/scripts/ci/compose.sh" "${base_compose[@]}" -- up -d --wait \
 	postgres neo4j db-migrate workspace-setup eshu mcp-server
 
-for endpoint in "${api_base}/healthz" "${mcp_base}/health"; do
-	code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${endpoint}" || true)"
-	if [[ "$code" != "200" ]]; then
-		echo "verify-auth-mcp-e2e-sensitivity: ${endpoint} returned ${code}; stack not ready" >&2
+# Distroless eshu-api/eshu-mcp have no healthchecks, so `up --wait` only
+# proves the containers started: poll API /health + /readyz and MCP /health
+# until the listeners answer (wait_http_200).
+for endpoint in "${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"; do
+	if ! wait_http_200 "${endpoint}" 60; then
+		echo "verify-auth-mcp-e2e-sensitivity: ${endpoint} not ready; stack not ready" >&2
 		exit 1
 	fi
 done
@@ -128,6 +136,12 @@ echo "verify-auth-mcp-e2e-sensitivity: baseline PASS confirmed"
 
 echo "verify-auth-mcp-e2e-sensitivity: [2/3] mutate mcp-server (disable credential-source gate) and re-run, expect FAIL (exit != 0)"
 bash "${repo_root}/scripts/ci/compose.sh" "${mutation_compose[@]}" -- up -d --no-deps --wait mcp-server
+# The recreated distroless mcp-server has no healthcheck: poll /health
+# until the mutated listener answers before probing it credential-less.
+if ! wait_http_200 "${mcp_base}/health" 60; then
+	echo "verify-auth-mcp-e2e-sensitivity: mutated ${mcp_base}/health not ready; stack not ready" >&2
+	exit 1
+fi
 mutated_rc=0
 run_credentialless "$mutated_report" || mutated_rc=$?
 if [[ "$mutated_rc" -eq 0 ]]; then
@@ -140,6 +154,10 @@ echo "verify-auth-mcp-e2e-sensitivity: mutated run correctly FAILED on the gate 
 
 echo "verify-auth-mcp-e2e-sensitivity: [3/3] restore mcp-server and re-run, expect PASS again (exit 0)"
 bash "${repo_root}/scripts/ci/compose.sh" "${base_compose[@]}" -- up -d --no-deps --wait mcp-server
+if ! wait_http_200 "${mcp_base}/health" 60; then
+	echo "verify-auth-mcp-e2e-sensitivity: restored ${mcp_base}/health not ready; stack not ready" >&2
+	exit 1
+fi
 restored_rc=0
 run_credentialless "$restored_report" || restored_rc=$?
 if [[ "$restored_rc" -ne 0 ]]; then

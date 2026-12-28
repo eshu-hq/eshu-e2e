@@ -48,17 +48,21 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-# Stack builds compile Eshu source from the upstream eshu checkout: the
-# deploy Compose files default their build context (and Dockerfile, specs/
-# ledger) to ESHU_REPO_ROOT, which must be that checkout's root — NOT this
-# e2e repo. Derive it from ESHU_GO_ROOT (<root>/go) when unset, and require
-# one of the two explicitly so a build never silently anchors here.
+# By default the stack consumes prebuilt GHCR images named by the pinned
+# eshu-deploy compose (compose/docker-compose.e2e.yaml under
+# ESHU_DEPLOY_CHECKOUT) — no source build, so ESHU_REPO_ROOT is NOT
+# required. Image overrides are inherited by that compose file:
+# ESHU_IMAGE, ESHU_API_IMAGE, ESHU_MCP_IMAGE, ESHU_MOCK_OIDC_IMAGE, and
+# ESHU_MOCK_GITHUB_IMAGE. ESHU_REPO_ROOT is only used when explicitly set
+# (derived from ESHU_GO_ROOT=<root>/go when unset): it enables the
+# CI-image overlay (ESHU_CI_IMAGES=1) and the exact-source CLI build.
 if [[ -z "${ESHU_REPO_ROOT:-}" && -n "${ESHU_GO_ROOT:-}" ]]; then
   _go="${ESHU_GO_ROOT%/}"
   ESHU_REPO_ROOT="${_go%/go}"
 fi
-: "${ESHU_REPO_ROOT:?ESHU_REPO_ROOT must point at an upstream eshu checkout root (the tree holding Dockerfile and specs/); or set ESHU_GO_ROOT to its go/ directory and it is derived}"
-export ESHU_REPO_ROOT
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  export ESHU_REPO_ROOT
+fi
 # The static OIDC config fixture lives in this repo; export its absolute
 # path so the deploy mount does not resolve ./apps/console/... against the
 # upstream checkout.
@@ -69,6 +73,8 @@ export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SE
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
+# shellcheck source=scripts/lib/wait_http.sh
+source "$repo_root/scripts/lib/wait_http.sh"
 
 project="${ESHU_E2E_PROJECT_NAME:-eshu-e2e-auth}"
 bind_addr="${ESHU_E2E_BIND_ADDR:-127.0.0.1}"
@@ -95,7 +101,7 @@ if [[ -n "${ESHU_E2E_ESHU_BINARY:-}" && ( ! -f "${ESHU_E2E_ESHU_BINARY}" || ! -x
 fi
 # The stack's graph is Neo4j: docker-compose.e2e.yaml's neo4j service pulls
 # the digest-pinned neo4j:2026-community image docker-compose.neo4j.yml names,
-# and `up --build` rebuilds only the Eshu images.
+# and the Eshu/mock services use prebuilt GHCR images (no `--build`).
 
 for tool in docker node; do
   command -v "$tool" >/dev/null 2>&1 || {
@@ -118,7 +124,11 @@ fi
 compose_args=(-p "$project" -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml")
 # shellcheck source=scripts/lib/ci-image-compose.sh
 source "$repo_root/scripts/lib/ci-image-compose.sh"
-eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"
+# CI-image overlay needs the upstream specs/ ledger; only prepare when
+# ESHU_REPO_ROOT is explicitly set (prebuilt-image runs skip it).
+if [[ -n "${ESHU_REPO_ROOT:-}" ]]; then
+  eshu_ci_compose_prepare "${ESHU_REPO_ROOT}" "${compose_args[@]}"
+fi
 
 teardown() {
   local exit_code=$?
@@ -154,14 +164,16 @@ else
 fi
 
 echo "run-auth-e2e: bringing up a FRESH stack (project $project) — zero identities required for the acceptance items"
-bash "${repo_root}/scripts/ci/compose.sh" "${compose_args[@]}" -- up -d --build --wait
+bash "${repo_root}/scripts/ci/compose.sh" "${compose_args[@]}" -- up -d --wait
 
 api_base="http://${bind_addr}:${api_port}"
 echo "run-auth-e2e: probing readiness at $api_base"
-for endpoint in /healthz /readyz; do
-  code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${api_base}${endpoint}" || true)"
-  if [[ "$code" != "200" ]]; then
-    echo "run-auth-e2e: ${api_base}${endpoint} returned ${code}; stack not ready" >&2
+# The standalone eshu-api satellite serves /health and /readyz (no /healthz).
+# Its distroless image has no healthcheck, so `up --wait` only proves the
+# container started: poll until the listener answers (wait_http_200).
+for endpoint in /health /readyz; do
+  if ! wait_http_200 "${api_base}${endpoint}" 60; then
+    echo "run-auth-e2e: ${api_base}${endpoint} not ready; stack not ready" >&2
     exit 1
   fi
 done

@@ -17,10 +17,14 @@ This repo holds the cross-repo Auth/MCP E2E runners extracted from the
 - Live runs need the stack: `ESHU_DEPLOY_CHECKOUT` (required), plus either
   `ESHU_GO_ROOT` (builds the exact-source CLI) or `ESHU_E2E_ESHU_BINARY`
   (prebuilt CLI, must be executable — the wrappers fail closed otherwise).
-  Compose builds also require `ESHU_REPO_ROOT` pointing at the upstream
-  `eshu` checkout root (holding `Dockerfile` + `specs/ci-images.v1.json`);
-  the wrappers derive it as `${ESHU_GO_ROOT%/go}` when unset and refuse to
-  anchor builds at this repo. Fixtures ship here: the wrappers export
+  The stack itself runs prebuilt GHCR images from the pinned deploy
+  compose (overridable via `ESHU_IMAGE`/`ESHU_API_IMAGE`/`ESHU_MCP_IMAGE`/
+  `ESHU_MOCK_OIDC_IMAGE`/`ESHU_MOCK_GITHUB_IMAGE`) with no `--build`, so
+  `ESHU_REPO_ROOT` is NOT required; set it (derived as
+  `${ESHU_GO_ROOT%/go}`) only for the CLI build or the CI-image overlay.
+  The mock IdPs live here (`cmd/mock-*`, published to
+  `ghcr.io/eshu-hq/mock-*`) — keep them dependency-free of upstream
+  `eshu/go/internal`. Fixtures ship here: the wrappers export
   absolute `ESHU_E2E_OIDC_STATIC_CONFIG_PATH` /
   `ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH` into `e2e/fixtures/`, which the
   deploy compose mounts natively. Never point a
@@ -28,7 +32,8 @@ This repo holds the cross-repo Auth/MCP E2E runners extracted from the
   stack's lifecycle by design.
 - A bug fix starts with a failing unit test (Vitest under `e2e/` or a shell
   test under `scripts/test-*.sh`) before the fix.
-- Run the full unit surface before handing back: `npm ci`,
-  `npm run typecheck`, `npm test`, and every `bash scripts/test-*.sh` listed
-  in `.github/workflows/ci.yml`. Use `rg`/`rg --files`, never `grep`/`find`.
+- Run the full unit surface before handing back: `go vet ./...`,
+  `go test -race ./...`, `npm ci`, `npm run typecheck`, `npm test`, and
+  every `bash scripts/test-*.sh` listed in `.github/workflows/ci.yml`.
+  Use `rg`/`rg --files`, never `grep`/`find`.
 - Keep `LICENSE` intact. Do not commit `node_modules/` or `e2e-artifacts/`.

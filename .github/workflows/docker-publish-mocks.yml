@@ -1,0 +1,106 @@
+name: Publish Mock IdP Images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-mocks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # PR builds only prove the Dockerfiles compile: no push, no package or
+  # attestation permissions, no cache writes, and no QEMU for foreign
+  # architectures (a single native build is enough to catch breakage).
+  build-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [mock-oidc-idp, mock-github, mock-saml-idp]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build image (native platform, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.component }}.Dockerfile
+          platforms: linux/amd64
+          push: false
+          tags: ghcr.io/eshu-hq/${{ matrix.component }}:sha-${{ github.sha }}
+          build-args: |
+            ESHU_VERSION=sha-${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+
+  # Non-PR builds publish multi-arch images that downstream pins by
+  # digest. The runtime stage is rebuilt uncached (no-cache-filters) so
+  # each publish intentionally resolves fresh patched Alpine packages
+  # against the Dockerfiles' >= security floors — rebuilds of one commit
+  # are therefore NOT bit-for-bit reproducible, and consumers must pin
+  # the published digest. SLSA provenance is attached via
+  # attest-build-provenance, so BuildKit's own provenance attestation
+  # stays off (provenance: false).
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [mock-oidc-idp, mock-github, mock-saml-idp]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.component }}.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          no-cache-filters: runtime
+          tags: |
+            ghcr.io/eshu-hq/${{ matrix.component }}:sha-${{ github.sha }}
+            ghcr.io/eshu-hq/${{ matrix.component }}:main
+            ghcr.io/eshu-hq/${{ matrix.component }}:latest
+          build-args: |
+            ESHU_VERSION=sha-${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/eshu-hq/${{ matrix.component }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

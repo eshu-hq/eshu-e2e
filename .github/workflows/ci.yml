@@ -13,6 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race ./...
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -26,7 +31,30 @@ jobs:
       - run: npm test
       - name: Shell unit tests
         run: |
+          bash scripts/test-ci-image-compose.sh
           bash scripts/test-run-auth-e2e.sh
           bash scripts/test-verify-auth-mcp-e2e-manifest.sh
           bash scripts/test-verify-auth-mcp-e2e-sensitivity.sh
           bash scripts/test-route-policy-contract.sh
+
+  contract-golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Mock IdP fidelity contract tests
+        run: go test -race -count=1 -v -run SatisfiesFidelityContract ./cmd/...
+      - name: Install jq (contract and baseline shell tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+      - name: Contract and golden baseline gates
+        run: |
+          bash scripts/test-ci-image-compose.sh
+          bash scripts/test-route-policy-contract.sh
+          bash scripts/test-verify-auth-mcp-e2e-manifest.sh

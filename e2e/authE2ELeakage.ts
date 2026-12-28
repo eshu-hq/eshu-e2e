@@ -157,6 +157,33 @@ export interface LeakageScanInputs {
   readonly requireBootstrapBanner?: boolean;
 }
 
+// unauthenticatedHealthPaths are the unauthenticated status endpoints the
+// standalone eshu-api satellite actually serves: /health and /readyz
+// (there is no /healthz).
+export const unauthenticatedHealthPaths = ["/health", "/readyz"] as const;
+
+// collectHealthSurfaces fetches each unauthenticated health path as a
+// leakage surface. It fails closed on any non-2xx response: scanning an
+// error body (or a 404 for a path the satellite does not serve) would
+// silently prove nothing about the real endpoint. fetchFn is injectable
+// so the unit test can drive it without a live stack.
+export async function collectHealthSurfaces(
+  apiBase: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<LeakageSurface[]> {
+  const surfaces: LeakageSurface[] = [];
+  for (const path of unauthenticatedHealthPaths) {
+    const res = await fetchFn(`${apiBase}${path}`);
+    if (!res.ok) {
+      throw new Error(
+        `leakage scan health read ${path} did not return 2xx (status ${res.status}); refusing to scan an error body`,
+      );
+    }
+    surfaces.push({ name: `${path} endpoint`, body: await res.text() });
+  }
+  return surfaces;
+}
+
 // runLeakageScan gathers every operator-visible surface the setup/SSO flow
 // touched and proves no secret probe appears in any of them. It fails closed
 // three ways: (1) assertProbesNonEmpty rejects a mis-captured (blank) secret so
@@ -187,10 +214,7 @@ export async function runLeakageScan(inputs: LeakageScanInputs): Promise<string>
   assertAdminReadsSucceeded(adminReads);
 
   // Unauthenticated status/health endpoints.
-  for (const path of ["/healthz", "/readyz"] as const) {
-    const res = await fetch(`${inputs.apiBase}${path}`);
-    surfaces.push({ name: `${path} endpoint`, body: await res.text() });
-  }
+  surfaces.push(...(await collectHealthSurfaces(inputs.apiBase)));
 
   // Rendered DOM of both the admin and the member dashboards.
   const adminDom = await inputs.adminPage.content();
