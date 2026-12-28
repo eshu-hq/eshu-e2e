@@ -16,6 +16,14 @@ from typing import Any
 
 
 _PIN = re.compile(r"^ghcr\.io/[a-z0-9][a-z0-9._/-]*(?::[a-zA-Z0-9._-]+)?@sha256:[0-9a-f]{64}$")
+# Prebuilt images the deploy Compose stack names directly (eshu, eshu-api,
+# eshu-mcp, mock-*): published to GHCR under eshu-hq, tag- and/or
+# digest-pinned by that stack. They need no CI mirror, so mirror mode must
+# approve them alongside the ledger allowlist instead of rejecting them.
+_ESHU_GHCR = re.compile(
+    r"^ghcr\.io/eshu-hq/[a-z0-9][a-z0-9._-]*"
+    r"(?::[A-Za-z0-9._-]+)?(?:@sha256:[0-9a-f]{64})?$"
+)
 _REQUIRED = frozenset({"postgres-alpine", "neo4j-community", "xx", "golang", "alpine"})
 
 
@@ -79,11 +87,16 @@ def _approved_images(
     allowlist: set[str] = set()
     for image in raw_allowlist:
         if (not isinstance(image, str) or not _PIN.fullmatch(image)
-                or not image.startswith("ghcr.io/eshu-hq/nornicdb-")
+                or not image.startswith("ghcr.io/eshu-hq/")
                 or image in allowlist):
             raise OverlayError("invalid or duplicate runtime image allowlist entry")
         allowlist.add(image)
     return runtime, build_args, frozenset(allowlist)
+
+
+def _is_approved_prebuilt(image: str) -> bool:
+    """Recognize prebuilt ghcr.io/eshu-hq/ images (eshu*, mock-*)."""
+    return _ESHU_GHCR.fullmatch(image) is not None
 
 
 def _is_docker_hub(image: str) -> bool:
@@ -125,6 +138,8 @@ def build_overlay(
                 changes["image"] = runtime[image]
             elif image in runtime.values():
                 pass  # Already approved, as with an explicit pin override.
+            elif _is_approved_prebuilt(image):
+                pass  # Prebuilt ghcr.io/eshu-hq/ image; no CI mirror needed.
             elif _is_docker_hub(image):
                 raise OverlayError(f"uncovered Docker Hub image in service {name}")
             elif image not in allowed_existing:

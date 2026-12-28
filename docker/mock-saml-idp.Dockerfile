@@ -10,7 +10,6 @@ COPY --from=xx /usr/bin/xx-* /usr/bin/
 ARG TARGETPLATFORM
 ARG ESHU_VERSION=dev
 ARG SOURCE_DATE_EPOCH
-RUN apk add --no-cache git
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN GONOSUMDB='*' GONOSUMCHECK='*' go mod download
@@ -21,7 +20,7 @@ RUN export CGO_ENABLED=0 \
     && LDFLAGS="-s -w -buildid= -X github.com/eshu-hq/eshu-e2e/internal/buildinfo.Version=${ESHU_VERSION}" \
     && xx-go build -trimpath -ldflags="${LDFLAGS}" -o /mock-bin/eshu-mock-saml-idp ./cmd/mock-saml-idp
 
-FROM ${ESHU_ALPINE_IMAGE}
+FROM ${ESHU_ALPINE_IMAGE} AS runtime
 # Published-image Alpine security floors (match upstream eshu Dockerfile).
 RUN apk add --no-cache curl "c-ares>=1.34.9-r0" \
     "libssl3>=3.3.7-r2" "libcrypto3>=3.3.7-r2" \

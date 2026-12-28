@@ -109,5 +109,36 @@ else
 	notok "step_status should echo empty for an absent step"
 fi
 
+# --- readiness contract: the gate script polls (never single-shot curls)
+# API /health + /readyz and MCP /health at startup, and re-polls MCP /health
+# after BOTH mcp-server recreations (mutated and restored) — distroless
+# eshu-mcp has no healthcheck, so `up --wait` alone races its listener.
+sens_script="${repo_root}/scripts/verify-auth-mcp-e2e-sensitivity.sh"
+if grep -Fq '"${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"' "${sens_script}"; then
+	ok "initial readiness polls API /health + /readyz and MCP /health"
+else
+	notok "initial readiness must poll API /health + /readyz and MCP /health"
+fi
+if [[ "$(grep -Foc 'wait_http_200 "${mcp_base}/health"' "${sens_script}" || true)" == "2" ]]; then
+	ok "MCP /health is polled after both mutated and restored recreations"
+else
+	notok "MCP /health must be polled after both mutated and restored recreations"
+fi
+if grep -Fq "curl -sS -m 5 -o /dev/null -w '%{http_code}'" "${sens_script}"; then
+	notok "gate script still has a single-shot curl readiness probe"
+else
+	ok "gate script has no single-shot curl readiness probe"
+fi
+# Ordering: each run_credentialless call after a recreation must come after
+# its wait. The two direct waits sit between the three run_credentialless
+# invocations; assert the last wait precedes the restored run.
+last_wait_line="$(grep -nF 'wait_http_200 "${mcp_base}/health"' "${sens_script}" | tail -1 | cut -d: -f1)"
+restored_run_line="$(grep -nF 'run_credentialless "$restored_report"' "${sens_script}" | cut -d: -f1)"
+if [[ -n "${last_wait_line}" && -n "${restored_run_line}" && "${last_wait_line}" -lt "${restored_run_line}" ]]; then
+	ok "restored MCP /health wait precedes the restored credentialless run"
+else
+	notok "restored MCP /health wait must precede the restored credentialless run"
+fi
+
 printf '\n%d passed, %d failed\n' "${pass_count}" "${fail_count}"
 [[ "${fail_count}" -eq 0 ]]

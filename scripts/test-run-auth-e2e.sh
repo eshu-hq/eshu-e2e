@@ -18,6 +18,39 @@ for tool in docker node go; do
   chmod +x "$fake_bin/$tool"
 done
 
+# wait_http_200 (scripts/lib/wait_http.sh) must poll until 200 instead of
+# failing on the first non-200, and must fail once its deadline passes.
+# A stub curl answers 503 twice, then 200 (or always 503 when
+# FAKE_CURL_ALWAYS_FAIL=1), counting invocations in a file.
+bash -n "$repo_root/scripts/lib/wait_http.sh"
+curl_count_file="$fake_bin/curl-count"
+printf '0\n' >"$curl_count_file"
+cat >"$fake_bin/curl" <<EOF
+#!/usr/bin/env bash
+count=\$(cat "$curl_count_file")
+count=\$((count + 1))
+printf '%s\\n' "\$count" >"$curl_count_file"
+if [[ "\${FAKE_CURL_ALWAYS_FAIL:-}" == "1" || \$count -lt 3 ]]; then
+  printf '503'
+else
+  printf '200'
+fi
+EOF
+chmod +x "$fake_bin/curl"
+if ! (source "$repo_root/scripts/lib/wait_http.sh"; PATH="$fake_bin:$PATH" wait_http_200 "http://example.test/health" 10); then
+  echo "FAIL: wait_http_200 did not succeed after retried 503 responses" >&2
+  exit 1
+fi
+if [[ "$(cat "$curl_count_file")" != "3" ]]; then
+  echo "FAIL: wait_http_200 should have polled 3 times (503, 503, 200), got $(cat "$curl_count_file")" >&2
+  exit 1
+fi
+printf '0\n' >"$curl_count_file"
+if (source "$repo_root/scripts/lib/wait_http.sh"; FAKE_CURL_ALWAYS_FAIL=1 PATH="$fake_bin:$PATH" wait_http_200 "http://example.test/health" 1) 2>/dev/null; then
+  echo "FAIL: wait_http_200 succeeded against an always-503 endpoint" >&2
+  exit 1
+fi
+
 # Also unset ESHU_REPO_ROOT/ESHU_GO_ROOT: prebuilt-image runs must not
 # require them, so the failure must name ESHU_DEPLOY_CHECKOUT, not them.
 if out="$(env -u ESHU_DEPLOY_CHECKOUT -u ESHU_REPO_ROOT -u ESHU_GO_ROOT PATH="$fake_bin:$PATH" bash "$target" 2>&1)"; then
@@ -95,14 +128,30 @@ if [[ -n "${ESHU_DEPLOY_CHECKOUT:-}" && -f "${ESHU_DEPLOY_CHECKOUT}/compose/dock
   PATH="${saved_path#"$fake_prefix"}"
   if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
     rendered="$(
+      env -u ESHU_REPO_ROOT \
       ESHU_DEPLOY_CHECKOUT="$ESHU_DEPLOY_CHECKOUT" \
-      ESHU_REPO_ROOT="${ESHU_REPO_ROOT:-$repo_root}" \
       ESHU_E2E_PROJECT_NAME="eshu-e2e-auth-contract" \
       ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config.json" \
       ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH:-${repo_root}/e2e/fixtures/oidc-static-client-secret}" \
       docker compose -p eshu-e2e-auth-contract -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" config
     )"
+    # Prebuilt GHCR mode under CI: with no ESHU_REPO_ROOT (hence no CI-image
+    # ledger), scripts/ci/compose.sh must run Compose directly instead of
+    # failing on GITHUB_ACTIONS=true.
+    gha_rendered="$(
+      GITHUB_ACTIONS=true env -u ESHU_REPO_ROOT -u ESHU_CI_IMAGES -u ESHU_GO_ROOT \
+      ESHU_DEPLOY_CHECKOUT="$ESHU_DEPLOY_CHECKOUT" \
+      ESHU_E2E_PROJECT_NAME="eshu-e2e-auth-contract" \
+      ESHU_E2E_OIDC_STATIC_CONFIG_PATH="${repo_root}/e2e/fixtures/oidc-static-config.json" \
+      ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH:-${repo_root}/e2e/fixtures/oidc-static-client-secret}" \
+      bash "$repo_root/scripts/ci/compose.sh" -p eshu-e2e-auth-contract -f "${ESHU_DEPLOY_CHECKOUT}/compose/docker-compose.e2e.yaml" -- config
+    )"
     PATH="$saved_path"
+    if ! printf '%s\n' "$gha_rendered" | grep -Fq "target: /e2e/oidc-static-config.json"; then
+      echo "FAIL: GITHUB_ACTIONS=true prebuilt compose.sh -- config did not render the OIDC fixture mount" >&2
+      exit 1
+    fi
+    echo "render check: GITHUB_ACTIONS=true env -u ESHU_REPO_ROOT -u ESHU_CI_IMAGES compose.sh -- config renders in prebuilt mode"
     for mount in \
       "source: ${repo_root}/e2e/fixtures/oidc-static-config.json" \
       "target: /e2e/oidc-static-config.json" \
@@ -140,6 +189,16 @@ for script in run-auth-e2e.sh run-auth-mcp-e2e.sh verify-auth-mcp-e2e-sensitivit
     echo "FAIL: scripts/$script probes API /healthz (satellite serves /health + /readyz)" >&2
     exit 1
   fi
+  # Readiness must poll via the shared helper: distroless eshu-api/eshu-mcp
+  # have no healthcheck, so a single-shot curl races container startup.
+  if ! grep -Fq 'scripts/lib/wait_http.sh' "$f" || ! grep -Fq 'wait_http_200' "$f"; then
+    echo "FAIL: scripts/$script does not poll readiness via wait_http_200" >&2
+    exit 1
+  fi
+  if grep -Fq "curl -sS -m 5 -o /dev/null -w '%{http_code}'" "$f"; then
+    echo "FAIL: scripts/$script still has a single-shot curl readiness probe" >&2
+    exit 1
+  fi
 done
 if ! grep -Fq 'for endpoint in /health /readyz' "$repo_root/scripts/run-auth-e2e.sh"; then
   echo "FAIL: run-auth-e2e.sh API readiness probe is not /health + /readyz" >&2
@@ -149,8 +208,14 @@ if ! grep -Fq '"${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"' "
   echo "FAIL: run-auth-mcp-e2e.sh readiness probes are not API /health+/readyz and MCP /health" >&2
   exit 1
 fi
-if ! grep -Fq '"${api_base}/health" "${mcp_base}/health"' "$repo_root/scripts/verify-auth-mcp-e2e-sensitivity.sh"; then
-  echo "FAIL: verify-auth-mcp-e2e-sensitivity.sh readiness probes are not API/MCP /health" >&2
+if ! grep -Fq '"${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"' "$repo_root/scripts/verify-auth-mcp-e2e-sensitivity.sh"; then
+  echo "FAIL: verify-auth-mcp-e2e-sensitivity.sh readiness probes are not API /health+/readyz and MCP /health" >&2
+  exit 1
+fi
+# Sensitivity gate recreates mcp-server twice (mutated, restored); each
+# recreation must poll MCP /health again before run_credentialless.
+if [[ "$(grep -Foc 'wait_http_200 "${mcp_base}/health"' "$repo_root/scripts/verify-auth-mcp-e2e-sensitivity.sh" || true)" != "2" ]]; then
+  echo "FAIL: verify-auth-mcp-e2e-sensitivity.sh does not poll MCP /health after both mcp-server recreations" >&2
   exit 1
 fi
 for script in run-auth-e2e.sh run-auth-mcp-e2e.sh; do

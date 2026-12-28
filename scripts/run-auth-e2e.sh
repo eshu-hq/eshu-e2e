@@ -73,6 +73,8 @@ export ESHU_E2E_OIDC_STATIC_CLIENT_SECRET_PATH="${ESHU_E2E_OIDC_STATIC_CLIENT_SE
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
+# shellcheck source=scripts/lib/wait_http.sh
+source "$repo_root/scripts/lib/wait_http.sh"
 
 project="${ESHU_E2E_PROJECT_NAME:-eshu-e2e-auth}"
 bind_addr="${ESHU_E2E_BIND_ADDR:-127.0.0.1}"
@@ -167,10 +169,11 @@ bash "${repo_root}/scripts/ci/compose.sh" "${compose_args[@]}" -- up -d --wait
 api_base="http://${bind_addr}:${api_port}"
 echo "run-auth-e2e: probing readiness at $api_base"
 # The standalone eshu-api satellite serves /health and /readyz (no /healthz).
+# Its distroless image has no healthcheck, so `up --wait` only proves the
+# container started: poll until the listener answers (wait_http_200).
 for endpoint in /health /readyz; do
-  code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${api_base}${endpoint}" || true)"
-  if [[ "$code" != "200" ]]; then
-    echo "run-auth-e2e: ${api_base}${endpoint} returned ${code}; stack not ready" >&2
+  if ! wait_http_200 "${api_base}${endpoint}" 60; then
+    echo "run-auth-e2e: ${api_base}${endpoint} not ready; stack not ready" >&2
     exit 1
   fi
 done

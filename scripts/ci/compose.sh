@@ -32,10 +32,20 @@ while IFS= read -r line; do
     normalized_args+=("${line}")
 done < <(eshu_ci_compose_ensure_project_directory "${stack_root}" "${compose_args[@]}")
 compose_args=("${normalized_args[@]}")
-# In CI the wrapper must run in CI image mode: prepare returns 0 with an empty
-# overlay when ESHU_CI_IMAGES is not 1, and Compose would then run against the
-# images the files name (Docker Hub). A job that unsets or clears the variable
-# fails here instead of pulling.
+# Prebuilt GHCR mode is the default: without ESHU_REPO_ROOT there is no
+# upstream specs/ ledger to mirror from, and the deploy Compose files name
+# digest-pinned ghcr.io/eshu-hq/ images directly — run Compose as-is even
+# under GITHUB_ACTIONS=true. The Docker Hub guard below only applies in the
+# explicit mirror mode (ESHU_REPO_ROOT set): there, prepare returns 0 with
+# an empty overlay when ESHU_CI_IMAGES is not 1, and Compose would then run
+# against the images the files name (Docker Hub), so a CI job that unsets
+# or clears the variable fails here instead of pulling.
+if [[ -z "${ESHU_REPO_ROOT:-}" && "${ESHU_CI_IMAGES:-0}" != "1" ]]; then
+    # No ledger, no overlay: nothing to prepare. A pre-set overlay variable
+    # belongs to an explicitly prepared stack, so only append it when
+    # CI image mode was requested (handled below); here run directly.
+    exec docker compose "${compose_args[@]}" "$@"
+fi
 if [[ "${GITHUB_ACTIONS:-}" == "true" && "${ESHU_CI_IMAGES:-}" != "1" ]]; then
     printf 'ci-compose: CI image mode is off in CI; refusing to run Compose against Docker Hub\n' >&2
     exit 1

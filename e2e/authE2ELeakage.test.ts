@@ -9,10 +9,12 @@ import { describe, expect, it } from "vitest";
 import {
   assertAdminReadsSucceeded,
   assertProbesNonEmpty,
+  collectHealthSurfaces,
   diffExpectedProviders,
   findLeakedProbes,
   scanSurfacesForLeakage,
   stripBootstrapBanner,
+  unauthenticatedHealthPaths,
   validateAuthPostureBody,
   validateSetupStateBody,
 } from "./authE2ELeakage.ts";
@@ -126,6 +128,47 @@ describe("assertAdminReadsSucceeded", () => {
         { name: "provider-configs API", status: 200 },
       ]),
     ).not.toThrow();
+  });
+});
+
+describe("collectHealthSurfaces", () => {
+  it("scans /health + /readyz (the paths eshu-api serves), never /healthz", async () => {
+    expect([...unauthenticatedHealthPaths]).toEqual(["/health", "/readyz"]);
+    const fetched: string[] = [];
+    const fetchFn = (async (url: string) => {
+      fetched.push(url);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => `body for ${url}`,
+      } as Response;
+    }) as unknown as typeof fetch;
+    const surfaces = await collectHealthSurfaces("http://api.test", fetchFn);
+    expect(fetched).toEqual(["http://api.test/health", "http://api.test/readyz"]);
+    expect(surfaces).toEqual([
+      { name: "/health endpoint", body: "body for http://api.test/health" },
+      { name: "/readyz endpoint", body: "body for http://api.test/readyz" },
+    ]);
+    // A secret served by either health body is a real finding.
+    expect(
+      scanSurfacesForLeakage(surfaces, [
+        { label: "bootstrap password", value: "body for http://api.test/readyz" },
+      ]),
+    ).toEqual(["bootstrap password leaked into /readyz endpoint"]);
+  });
+
+  it("fails closed on a non-2xx health response instead of scanning its error body", async () => {
+    const fetchFn = (async (url: string) => {
+      const ok = url.endsWith("/health");
+      return {
+        ok,
+        status: ok ? 200 : 404,
+        text: async () => (ok ? "ok" : "not found"),
+      } as Response;
+    }) as unknown as typeof fetch;
+    await expect(collectHealthSurfaces("http://api.test", fetchFn)).rejects.toThrow(
+      /\/readyz did not return 2xx \(status 404\)/,
+    );
   });
 });
 

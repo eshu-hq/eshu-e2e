@@ -62,6 +62,8 @@ fi
 
 # shellcheck source=scripts/lib/auth_e2e_cli.sh
 source "$repo_root/scripts/lib/auth_e2e_cli.sh"
+# shellcheck source=scripts/lib/wait_http.sh
+source "$repo_root/scripts/lib/wait_http.sh"
 
 runner_module=""
 if [[ "${1:-}" == "--module" ]]; then
@@ -193,10 +195,11 @@ api_base="http://${bind_addr}:${api_port}"
 mcp_base="http://${bind_addr}:${mcp_port}"
 echo "run-auth-mcp-e2e: probing readiness at $api_base and $mcp_base"
 # eshu-api serves /health + /readyz (no /healthz); eshu-mcp serves /health.
+# Both distroless images lack healthchecks, so `up --wait` only proves the
+# containers started: poll until the listeners answer (wait_http_200).
 for endpoint in "${api_base}/health" "${api_base}/readyz" "${mcp_base}/health"; do
-  code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "${endpoint}" || true)"
-  if [[ "$code" != "200" ]]; then
-    echo "run-auth-mcp-e2e: ${endpoint} returned ${code}; stack not ready" >&2
+  if ! wait_http_200 "${endpoint}" 60; then
+    echo "run-auth-mcp-e2e: ${endpoint} not ready; stack not ready" >&2
     exit 1
   fi
 done

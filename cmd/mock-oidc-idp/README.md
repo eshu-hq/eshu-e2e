@@ -94,7 +94,7 @@ observability contract.
 
 ## Related docs
 
-- [Docker Compose deployment](../../../docs/public/run-locally/index.md)
+- Docker Compose deployment: `docs/run-locally/docker-compose.md` in the sibling `eshu-hq/eshu-deploy` repo (the Compose stack that runs this mock lives there, not in this repo)
 - `go/internal/oidclogin/README.md` — the production OIDC login service this
   binary's output is verified against
 - `go/internal/oidclogin/db_provider_config.go` — the DB-backed
