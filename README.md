@@ -13,6 +13,10 @@ stack without living inside it.
   GitHub-mapped grants, scripted RFC 9728 OAuth, credential-less leakage
   module, opt-in `--module catalog-sweep`).
 - `e2e/auth*.ts` — the runners' modules and their Vitest unit tests.
+- `e2e/telemetryAssertions.ts` + `e2e/telemetryAssertions.test.ts` — reusable
+  OTEL observability assertions (Prometheus `/metrics` 0.0.4 live-series checks,
+  W3C `traceparent` propagation, and canonical Eshu JSON log schema + secret-leak
+  validation). See [docs/reference/telemetry.md](docs/reference/telemetry.md).
 - `e2e/fixtures/` — OIDC static-config and declarative-provider fixtures,
   including the client-secret files the stack mounts.
 - `src/` — the small set of console helpers the runners import (API client/
