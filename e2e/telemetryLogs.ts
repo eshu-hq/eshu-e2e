@@ -23,7 +23,8 @@ const CANONICAL_SEVERITY_SET = new Set<string>(CANONICAL_SEVERITY_TEXTS);
 const LEGACY_SLOG_KEYS = ["time", "level", "msg"] as const;
 const RFC3339_TIMESTAMP_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
-const COMPOSE_LOG_PREFIX_RE = /^[a-zA-Z0-9_.-]+\s+\|\s(.*)$/;
+const COMPOSE_LOG_PREFIX_RE = /^[a-zA-Z0-9_.-]+\s+\|(?:\s(.*))?$/;
+const BOOTSTRAP_BANNER_DIVIDER_RE = /^={8,}$/;
 const SLOG_DEFAULT_TEXT_RE = /^\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}:\d{2}\s+/;
 const SLOG_TEXT_HANDLER_RE = /^time=\S+\s+level=[A-Z]+\s+/;
 const TRACE_ID_RE = /^[0-9a-f]{32}$/;
@@ -74,7 +75,7 @@ const SECRET_VALUE_PATTERNS: readonly { readonly label: string; readonly regex: 
   },
   {
     label: "Eshu API/personal token",
-    regex: /\beshu_(?:pat|tok|sk|api|key)_[A-Za-z0-9_-]{8,}\b/,
+    regex: /\beshu_(?:pat|tok|sk|api_key|apikey|key)_[A-Za-z0-9_-]{8,}\b/,
   },
   {
     label: "GitHub token",
@@ -146,7 +147,7 @@ function isValidSpanIdHex(value: unknown): value is string {
 
 export function stripComposeLogPrefix(line: string): string {
   const match = COMPOSE_LOG_PREFIX_RE.exec(line);
-  return match ? match[1]! : line;
+  return match ? (match[1] ?? "") : line;
 }
 
 function classifyNonJsonLine(line: string): NonJsonLogLine["classification"] {
@@ -197,6 +198,7 @@ function scanValueForSecretLeaks(
   if (value !== null && typeof value === "object") {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       const childPath = path === "" ? k : `${path}.${k}`;
+      scanValueForSecretLeaks(k, `${childPath}(key)`, probes, findings);
       if (
         isSensitiveLogKey(k) &&
         typeof v === "string" &&
@@ -208,6 +210,30 @@ function scanValueForSecretLeaks(
       scanValueForSecretLeaks(v, childPath, probes, findings);
     }
   }
+}
+
+export function stripBootstrapBannerBlock(logs: string): string {
+  const stripped = stripBootstrapBanner(logs);
+  if (stripped === logs) {
+    return logs;
+  }
+  const origLines = logs.split("\n");
+  const start = origLines.findIndex((line) => line.includes("ESHU BOOTSTRAP ADMIN CREDENTIAL"));
+  const end = origLines.findIndex(
+    (line, index) => index > start && line.includes("Save these values now"),
+  );
+  if (start === -1 || end === -1) {
+    return stripped;
+  }
+  let removeCount = end - start + 1;
+  if (
+    end + 1 < origLines.length &&
+    BOOTSTRAP_BANNER_DIVIDER_RE.test(stripComposeLogPrefix(origLines[end + 1]!).trim())
+  ) {
+    removeCount += 1;
+  }
+  origLines.splice(start, removeCount);
+  return origLines.join("\n");
 }
 
 // parseEshuLogStream parses a newline-delimited log stream (with optional
@@ -222,7 +248,7 @@ export function parseEshuLogStream(
   } = {},
 ): ParsedLogStream {
   const service = options.service ?? "service";
-  const prepared = options.stripBootstrapBanner ? stripBootstrapBanner(logs) : logs;
+  const prepared = options.stripBootstrapBanner ? stripBootstrapBannerBlock(logs) : logs;
   const lines = prepared.split(/\r?\n/);
 
   const records: ParsedLogRecordEntry[] = [];
@@ -235,9 +261,12 @@ export function parseEshuLogStream(
     if (raw.trim() === "") {
       continue;
     }
-    totalNonEmptyLines += 1;
     const content =
       options.stripComposePrefix === false ? raw.trim() : stripComposeLogPrefix(raw).trim();
+    if (content === "") {
+      continue;
+    }
+    totalNonEmptyLines += 1;
     if (!content.startsWith("{")) {
       nonJsonLines.push({ lineNumber, classification: classifyNonJsonLine(content) });
       continue;
@@ -381,7 +410,7 @@ export function assertCanonicalJsonLogs(
     assertProbesNonEmpty(probes);
   }
 
-  const preparedLogs = options.stripBootstrapBanner ? stripBootstrapBanner(logs) : logs;
+  const preparedLogs = options.stripBootstrapBanner ? stripBootstrapBannerBlock(logs) : logs;
   const parsed = parseEshuLogStream(preparedLogs, {
     service,
     stripComposePrefix: options.stripComposePrefix,

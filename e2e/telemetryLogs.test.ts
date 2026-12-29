@@ -93,6 +93,9 @@ describe("canonical Eshu JSON log schema validation", () => {
       "eshu-1  | ================ ESHU BOOTSTRAP ADMIN CREDENTIAL (one-time) ================",
       "eshu-1  | password:      super-secret-bootstrap-pass",
       "eshu-1  | This banner will not be shown again. Save these values now.",
+      "eshu-1  | ==============================================================================",
+      "eshu-1  | ",
+      "eshu-1  |",
       `eshu-1  | ${JSON.stringify(makeCanonicalLog())}`,
     ].join("\n");
 
@@ -220,6 +223,16 @@ describe("canonical Eshu JSON log schema validation", () => {
         expected: /Eshu API\/personal token leaked/,
       },
       {
+        name: "Eshu API key",
+        record: makeCanonicalLog({ message: "saw eshu_api_key_0123456789abcdef" }),
+        expected: /Eshu API\/personal token leaked/,
+      },
+      {
+        name: "secret probe in JSON key",
+        record: makeCanonicalLog({ ["leak_" + secretVal]: "innocent" }),
+        expected: /secret probe "OIDC client secret" leaked/,
+      },
+      {
         name: "GitHub token",
         record: makeCanonicalLog({ message: "saw ghp_1234567890abcdefghij1234567890" }),
         expected: /GitHub token leaked/,
@@ -242,8 +255,20 @@ describe("canonical Eshu JSON log schema validation", () => {
     ];
 
     for (const tc of leakCases) {
-      const problems = validateCanonicalLogRecord(tc.record);
+      const problems = validateCanonicalLogRecord(tc.record, {
+        secretProbes: [{ label: "OIDC client secret", value: secretVal }],
+      });
       expect(problems.join("; "), `case ${tc.name} must fail`).toMatch(tc.expected);
     }
+
+    // Eshu API metric and Postgres role namespaces must not false-positive as API tokens.
+    expect(
+      validateCanonicalLogRecord(
+        makeCanonicalLog({
+          metric: "eshu_api_http_requests_total",
+          role: "eshu_api_admin_read",
+        }),
+      ),
+    ).toEqual([]);
   });
 });

@@ -64,7 +64,7 @@ function parsePrometheusLabels(
   line: string,
   start: number,
 ): { labels: Record<string, string>; endIndex: number } | { error: string } {
-  const labels: Record<string, string> = {};
+  const labels = Object.create(null) as Record<string, string>;
   let i = start + 1;
   const len = line.length;
   const skipWs = (): void => {

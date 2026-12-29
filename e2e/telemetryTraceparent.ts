@@ -6,10 +6,13 @@ import { randomBytes } from "node:crypto";
 import {
   assertProbesNonEmpty,
   findLeakedProbes,
-  stripBootstrapBanner,
   type SecretProbe,
 } from "./authE2ELeakage.ts";
-import { parseEshuLogStream, validateCanonicalLogRecord } from "./telemetryLogs.ts";
+import {
+  parseEshuLogStream,
+  stripBootstrapBannerBlock,
+  validateCanonicalLogRecord,
+} from "./telemetryLogs.ts";
 
 export interface W3CTraceContext {
   readonly version: string;
@@ -187,7 +190,7 @@ export function assertTracePropagatedAcrossServiceLogs(
     }
 
     const preparedLogs = options.stripBootstrapBanner
-      ? stripBootstrapBanner(bundle.logs)
+      ? stripBootstrapBannerBlock(bundle.logs)
       : bundle.logs;
     const parsed = parseEshuLogStream(preparedLogs, {
       service: bundle.service,
@@ -299,32 +302,38 @@ export async function verifyHttpTracePropagation(
     fetchFn: options.fetchFn,
   });
 
-  if (options.expectedStatus !== undefined) {
-    const allowed = Array.isArray(options.expectedStatus)
-      ? options.expectedStatus
-      : [options.expectedStatus];
-    if (!allowed.includes(response.status)) {
+  try {
+    if (options.expectedStatus !== undefined) {
+      const allowed = Array.isArray(options.expectedStatus)
+        ? options.expectedStatus
+        : [options.expectedStatus];
+      if (!allowed.includes(response.status)) {
+        throw new Error(
+          `trace propagation request to ${options.url} expected HTTP ${allowed.join("|")}, got ${response.status}`,
+        );
+      }
+    } else if (!response.ok) {
       throw new Error(
-        `trace propagation request to ${options.url} expected HTTP ${allowed.join("|")}, got ${response.status}`,
+        `trace propagation request to ${options.url} failed with HTTP ${response.status}`,
       );
     }
-  } else if (!response.ok) {
-    throw new Error(`trace propagation request to ${options.url} failed with HTTP ${response.status}`);
-  }
 
-  if (options.expectResponseTraceparent) {
-    const respHeader = response.headers.get("traceparent");
-    if (!respHeader) {
-      throw new Error(
-        `trace propagation request to ${options.url} did not return a response traceparent header`,
-      );
+    if (options.expectResponseTraceparent) {
+      const respHeader = response.headers.get("traceparent");
+      if (!respHeader) {
+        throw new Error(
+          `trace propagation request to ${options.url} did not return a response traceparent header`,
+        );
+      }
+      const respTrace = parseTraceparent(respHeader);
+      if (respTrace.traceId !== trace.traceId) {
+        throw new Error(
+          `trace propagation response traceparent trace_id=${respTrace.traceId} did not match injected trace_id=${trace.traceId}`,
+        );
+      }
     }
-    const respTrace = parseTraceparent(respHeader);
-    if (respTrace.traceId !== trace.traceId) {
-      throw new Error(
-        `trace propagation response traceparent trace_id=${respTrace.traceId} did not match injected trace_id=${trace.traceId}`,
-      );
-    }
+  } finally {
+    await response.body?.cancel().catch(() => {});
   }
 
   const bundles = await options.collectServiceLogs(trace);

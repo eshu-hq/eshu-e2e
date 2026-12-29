@@ -174,10 +174,11 @@ export async function scrapeAndAssertServiceMetrics(
   }
 
   const contentType = (response.headers.get("content-type") ?? "").trim().toLowerCase();
+  const mediaType = contentType.split(";")[0]!.trim();
   if (
-    contentType !== "" &&
-    !contentType.startsWith("text/plain") &&
-    !contentType.startsWith("application/openmetrics-text")
+    mediaType !== "" &&
+    mediaType !== "text/plain" &&
+    mediaType !== "application/openmetrics-text"
   ) {
     throw new Error(
       `metrics scrape for ${target.service} (${target.metricsUrl}) returned unexpected Content-Type "${contentType}"`,

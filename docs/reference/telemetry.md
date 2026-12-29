@@ -113,7 +113,7 @@ multi-line stream:
 - **Secret and token leaks**: checked against both caller-supplied `SecretProbe`
   values (via `authE2ELeakage.ts`, rejecting blank probes up front) and built-in
   patterns (raw JWTs, unredacted `Bearer` tokens, `eshu_pat_`/`eshu_tok_`/
-  `eshu_sk_`/`eshu_api_` tokens, GitHub tokens, AWS access keys, PEM private
+  `eshu_sk_`/`eshu_api_key_`/`eshu_apikey_`/`eshu_key_` tokens, GitHub tokens, AWS access keys, PEM private
   keys, and unredacted sensitive fields such as `password`, `client_secret`,
   `access_token`, or `api_key`). Sanctioned redacted placeholders (`[REDACTED]`,
   `***`) and `sha256:<hex>` hashes are accepted. Error messages never echo raw
@@ -164,10 +164,11 @@ const result = await verifyStackTelemetry({
 
 ## 5. Running the Unit Tests
 
-The Vitest suite in `e2e/telemetryAssertions.test.ts` spins up ephemeral
-`node:http` mock servers to test `/metrics` scraping, `traceparent` HTTP echo
-and cross-service log propagation, and positive/negative canonical JSON log and
-secret-leak assertions with no Docker stack required:
+The Vitest suites in `e2e/telemetryAssertions.test.ts` (ephemeral `node:http`
+mock servers and end-to-end `verifyStackTelemetry`), `e2e/telemetryMetrics.test.ts`
+(Prometheus 0.0.4 parser and metrics assertions), and `e2e/telemetryLogs.test.ts`
+(canonical JSON schema and secret-leak assertions) run with no Docker stack
+required:
 
 ```sh
 npm run typecheck
