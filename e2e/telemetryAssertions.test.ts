@@ -490,4 +490,54 @@ describe("verifyStackTelemetry orchestrator", () => {
     expect(result.passed).toBe(false);
     expect(result.steps.every((s) => s.status === "fail")).toBe(true);
   });
+
+  it("omits telemetry_canonical_json_logs when canonicalLogChecks is not provided", async () => {
+    const apiLogs: string[] = [];
+    const server = await startLocalServer((req, res) => {
+      if (req.url === "/metrics") {
+        res.writeHead(200, { "content-type": "text/plain; version=0.0.4" });
+        res.end(
+          '# TYPE eshu_api_requests_total counter\neshu_api_requests_total{service_namespace="eshu"} 1\n',
+        );
+        return;
+      }
+      const incoming = parseTraceparent(String(req.headers.traceparent ?? ""));
+      const apiSpan = generateSpanId();
+      apiLogs.push(
+        JSON.stringify(
+          makeCanonicalLog({
+            service_name: "eshu-api",
+            trace_id: incoming.traceId,
+            span_id: apiSpan,
+          }),
+        ),
+      );
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+    });
+
+    const result = await verifyStackTelemetry({
+      metricsTargets: buildDefaultServiceMetricsTargets({
+        apiMetricsUrl: `${server.baseUrl}/metrics`,
+      }),
+      tracePropagation: {
+        url: `${server.baseUrl}/ping`,
+        expectedStatus: 200,
+        requireChildSpan: true,
+        collectServiceLogs: async () => [
+          {
+            service: "eshu-api",
+            logs: apiLogs.join("\n"),
+            expectedServiceName: "eshu-api",
+          },
+        ],
+      },
+    });
+
+    expect(result.passed).toBe(true);
+    expect(result.steps.map((s) => s.id)).toEqual([
+      "telemetry_metrics_exposition",
+      "telemetry_w3c_traceparent_propagation",
+    ]);
+  });
 });
