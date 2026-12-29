@@ -60,8 +60,9 @@ export interface StackTelemetryVerificationResult {
   readonly logSummaries: readonly CanonicalLogAssertionSummary[];
 }
 
-// verifyStackTelemetry runs all three OTEL E2E verification pillars and
-// records per-pillar step results using the repo's shared StepResult shape.
+// verifyStackTelemetry runs the metrics and trace OTEL E2E verification
+// pillars, plus the canonical-log pillar when canonicalLogChecks is provided,
+// recording per-pillar step results using the repo's shared StepResult shape.
 export async function verifyStackTelemetry(
   config: StackTelemetryVerificationConfig,
 ): Promise<StackTelemetryVerificationResult> {

@@ -125,8 +125,10 @@ multi-line stream:
 
 ## 4. Composing `verifyStackTelemetry`
 
-`verifyStackTelemetry` runs all three pillars and returns `StepResult` entries
-matching `authE2EStepRecorder.ts` (optionally writing a JSON report):
+`verifyStackTelemetry` runs the metrics and trace pillars, plus the
+canonical-log pillar when `canonicalLogChecks` is provided, and returns
+`StepResult` entries matching `authE2EStepRecorder.ts` (optionally writing a
+JSON report):
 
 ```ts
 import {
