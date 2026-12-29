@@ -176,3 +176,5 @@ required:
 npm run typecheck
 npm test
 ```
+
+GitHub Actions executes these checks alongside golden contract verification on every pull request.
