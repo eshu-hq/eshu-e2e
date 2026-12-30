@@ -57,13 +57,20 @@ export const secondaryConsoleRoutes: readonly ConsoleRoute[] = [
     label: "System",
     area: "system",
     workspace: "system",
-    // SystemWorkspace renders the tab list labelled "System and operations
-    // sections"; fetchLiveSystemWorkbench issues the five GETs below.
+    // SystemWorkspace renders collector fleet rows
+    // (.workspace-scroll .data-table tbody tr) when collectors are reported,
+    // or the zero-collector summary in .workspace-scroll .kpi-sub on a clean
+    // stack. fetchLiveSystemWorkbench issues the five GETs below.
     workflow: liveState(
       "system-pipeline-and-oncall",
-      ['[aria-label="System and operations sections"]'],
+      [".workspace-scroll .data-table tbody tr"],
       ["Live system operations unavailable:"],
-      [],
+      [
+        {
+          selector: ".workspace-scroll .kpi-sub",
+          exactText: "0 fresh · 0 catching up · 0 stalled (sum = 0)",
+        },
+      ],
       {
         bootstrap: [browserSessionResponse()],
         route: [

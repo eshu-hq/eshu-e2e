@@ -1,14 +1,19 @@
 import { APP_ROUTE_PATHS } from "../appRoutePaths";
 import { type ConsoleRoute, liveState } from "./consoleRouteCatalogTypes";
-import { browserSessionResponse, getResponse } from "./consoleRouteResponseOwnership";
+import {
+  boundedGetResponse,
+  browserSessionResponse,
+  getResponse,
+} from "./consoleRouteResponseOwnership";
 
 // The v2 Security workspace landing, mirroring eshu-console@main
-// (ed998726677311ca7799a68f94edebe849e47ae1): SecurityWorkspace renders the
-// tab list labelled "Security workbench sections", and
-// fetchLiveSecurityWorkbench issues the nine unconditional GETs below.
-// fetchLiveCveCorrelation only fires when a finding carries a CVE-* id, so it
-// is intentionally omitted from the landing state spec (a clean stack with
-// zero CVE findings must still pass).
+// (ed998726677311ca7799a68f94edebe849e47ae1): SecurityWorkspace issues the
+// nine unconditional GETs below, and enables the "Export CVE Brief (MD)"
+// primary button (`.workspace-scroll .icon-btn.primary:not([disabled])`)
+// only once `activeCve` resolves from `GET /api/v0/security/cve/:id/correlation`.
+// Gating `anySelectors` on that enabled data-bearing control ensures
+// `retainedDataRoute` is proved whenever CVE correlation is loaded while
+// clean or non-CVE stacks pass explicitly through `emptyStates`.
 export const securityConsoleRoutes: readonly ConsoleRoute[] = [
   {
     path: APP_ROUTE_PATHS.security,
@@ -17,9 +22,18 @@ export const securityConsoleRoutes: readonly ConsoleRoute[] = [
     workspace: "security",
     workflow: liveState(
       "security-command-and-cve-correlation",
-      ['[aria-label="Security workbench sections"]'],
+      [".workspace-scroll .icon-btn.primary:not([disabled])"],
       ["Live security endpoints unavailable:"],
-      [],
+      [
+        {
+          selector: ".workspace-scroll .panel-title",
+          exactText: "Top Ranked Remediation Actions (0 candidates)",
+        },
+        {
+          selector: ".workspace-scroll .icon-btn.primary[disabled]",
+          exactText: "Export CVE Brief (MD)",
+        },
+      ],
       {
         bootstrap: [browserSessionResponse()],
         route: [
@@ -35,6 +49,9 @@ export const securityConsoleRoutes: readonly ConsoleRoute[] = [
           getResponse("/api/v0/supply-chain/secret-scanning/alerts", { limit: "30" }),
           getResponse("/api/v0/security/network/security-groups", { limit: "30" }),
           getResponse("/api/v0/security/trusted-advisor/checks/summary"),
+        ],
+        retainedDataRoute: [
+          boundedGetResponse("/api/v0/security/cve/", "/correlation"),
         ],
       },
     ),

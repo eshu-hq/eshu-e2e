@@ -38,7 +38,7 @@ export const primaryConsoleRoutes: readonly ConsoleRoute[] = [
       ["Live Atlas degraded:"],
       [
         {
-          selector: ".page-shell div",
+          selector: ".page-shell div:has(> button.icon-btn.primary) > div:first-child",
           exactText: "No graph entities observed yet in this Eshu instance.",
         },
       ],
