@@ -9,6 +9,13 @@ export function getResponse(path: string, query?: ResponseQuery): WorkflowRespon
   return { path, method: "GET", acceptedStatuses: [200], query };
 }
 
+// Every v2 workspace landing is preceded by the browser-session probe
+// (eshu-console src/api/liveAdapters.ts, and the feature-map invariant
+// request shared by all six workspaces).
+export function browserSessionResponse(): WorkflowResponseExpectation {
+  return getResponse("/api/v0/auth/browser-session");
+}
+
 export function postResponse(path: string): WorkflowResponseExpectation {
   return { path, method: "POST", acceptedStatuses: [200] };
 }

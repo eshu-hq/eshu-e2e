@@ -11,7 +11,7 @@ without depending on a live GitHub App or GitHub Enterprise Server instance.
 ## Ownership boundary
 
 This binary owns exactly the endpoint set
-the endpoint set the Eshu API's GitHub login connector calls, plus the
+the Eshu API's GitHub login connector calls, plus the
 unauthenticated reachability probe the admin console's Test-connection
 button uses. It does not own GitHub OAuth client behaviour, provider-config storage, the org/team-to-role mapping, or browser session issuance — those live in the Eshu API.
 It has no client registry, no persistence, and no credential check: every

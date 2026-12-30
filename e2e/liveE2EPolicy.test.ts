@@ -10,7 +10,7 @@ import {
   navigateClientRoute,
   traceCaptureEnabled,
 } from "./liveE2EPolicy.ts";
-import { consoleRoutes } from "../src/e2e/consoleRouteCatalog.ts";
+import { consoleRoutes, type ConsoleRoute } from "../src/e2e/consoleRouteCatalog.ts";
 import {
   authCoverageReport,
   createAuthRouteCoverage,
@@ -99,6 +99,29 @@ describe("live E2E policy", () => {
     });
     expect(formatAuthRouteCoverage(coverage)).toContain(
       "6/6; 0 browser-session route(s) excluded from this verdict",
+    );
+  });
+
+  it("excludes a browser_session fixture route from the bearer verdict", () => {
+    const fixtureRoutes: readonly ConsoleRoute[] = [
+      { path: "/", label: "Atlas", area: "atlas", workspace: "atlas" },
+      {
+        path: "/profile",
+        label: "Profile",
+        area: "system",
+        workspace: "system",
+        authMode: "browser_session",
+      },
+    ];
+    const coverage = createAuthRouteCoverage(fixtureRoutes, "bearer");
+
+    expect(coverage.eligibleRoutes.map((route) => route.path)).toEqual(["/"]);
+    expect(coverage.excludedByAuth).toEqual([
+      { path: "/profile", requiredAuthMode: "browser_session" },
+    ]);
+    expect(formatAuthRouteCoverage(coverage)).toContain("EXCLUDED /profile");
+    expect(formatAuthRouteCoverage(coverage)).toContain(
+      "1/2; 1 browser-session route(s) excluded from this verdict",
     );
   });
 
