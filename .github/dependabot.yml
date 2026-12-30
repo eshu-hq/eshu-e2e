@@ -24,6 +24,7 @@ updates:
       github-actions:
         patterns:
           - "*"
-# Note: docker/ holds mock-*.Dockerfile files rather than standard Dockerfile
-# filenames, which Dependabot's docker ecosystem does not auto-discover; base
-# images there are pinned and refreshed explicitly rather than via a dead stanza.
+# Note: docker/mock-*.Dockerfile declare base images via global ARGs
+# (FROM ${ESHU_*_IMAGE}) pinned by digest to mirror upstream eshu Dockerfiles;
+# Dependabot's default Docker parser skips ARG-indirected FROM lines without
+# the :docker_global_args experiment, so base images are refreshed explicitly.
