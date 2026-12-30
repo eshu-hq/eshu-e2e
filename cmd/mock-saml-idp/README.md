@@ -11,13 +11,7 @@ end-to-end without a live third-party IdP.
 ## Ownership boundary
 
 This binary owns exactly two synthetic SAML endpoints and one ephemeral
-signing key. It does not own SAML client behavior (that is
-`go/internal/query/saml_verifier.go`, `CrewjamSAMLRequestBuilder` and
-`CrewjamSAMLVerifier`), provider-config sealing
-(`go/internal/samlauth/db_provider_config.go`,
-`ResolveSealedProviderConfig`), claim mapping
-(`go/internal/samlauth/claims.go`, `NormalizeClaims`), or browser session
-issuance (`go/internal/query/saml_handler.go`). It has no SP registry, no
+signing key. It does not own SAML client behaviour, provider-config sealing, claim mapping, or browser session issuance — those live in the Eshu API's SAML login contract (request builder, verifier, and claim normaliser). It has no SP registry, no
 persistence, and no credential check: every AuthnRequest gets the one
 identity this process was started with.
 
@@ -47,9 +41,7 @@ Environment variables read by `configFromEnv` (`main.go`):
 ## Telemetry
 
 The binary does not register OTEL providers or `eshu_dp_*` metrics; it logs
-through the standard library `log/slog` package to stderr. This matches the
-`admin-status` CLI's precedent (`go/cmd/admin-status`): a synthetic test
-fixture with no database and no production telemetry contract does not need
+through the standard library `log/slog` package to stderr. A synthetic test fixture with no database and no production telemetry contract does not need
 the runtime OTEL bootstrap. (crewjam's request handling logs through its own
 `logger.Interface`, wired to stderr in `NewServer`, because its error paths
 call `Printf` unconditionally.)
@@ -70,7 +62,7 @@ call `Printf` unconditionally.)
   snapshots survive long-lived E2E stacks
 - the `groups` and `email` custom attributes carry an empty `FriendlyName` on
   purpose: the production verifier indexes `Name` and `FriendlyName`
-  separately (`saml_verifier.go`), so equal values would double-count
+  separately, so equal values would double-count
 - SP-initiated flow only: there is no IdP-initiated endpoint, no SLO, no
   assertion encryption (the synthesized SP metadata carries no key
   descriptors), and no SP registry — the provider trusts the Issuer and ACS
@@ -88,10 +80,7 @@ production image. It carries no product-runtime performance or
 observability contract.
 
 ## Related docs
-
-- `go/internal/samlauth/README.md` — the production SAML provider-config
-  service this binary's output is validated against
-- `go/internal/query/saml_handler.go` — the production login/ACS handler
-  whose `CrewjamSAMLVerifier` this binary's responses must satisfy
+- The Eshu API's SAML login contract — the provider-config and verifier
+  behaviour this binary's responses must satisfy
 - `cmd/mock-oidc-idp/README.md` — the sibling mock OIDC IdP this binary
   mirrors

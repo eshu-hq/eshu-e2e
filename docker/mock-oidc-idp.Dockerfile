@@ -13,10 +13,9 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN GONOSUMDB='*' GONOSUMCHECK='*' go mod download
 COPY cmd/ ./cmd/
-COPY internal/ ./internal/
 RUN export CGO_ENABLED=0 \
     && export GOFLAGS="-buildvcs=false" \
-    && LDFLAGS="-s -w -buildid= -X github.com/eshu-hq/eshu-e2e/internal/buildinfo.Version=${ESHU_VERSION}" \
+    && LDFLAGS="-s -w -buildid= -X github.com/eshu-hq/eshu-sdk/runtimecontract/buildinfo.Version=${ESHU_VERSION}" \
     && xx-go build -trimpath -ldflags="${LDFLAGS}" -o /mock-bin/eshu-mock-oidc-idp ./cmd/mock-oidc-idp
 
 FROM ${ESHU_ALPINE_IMAGE} AS runtime

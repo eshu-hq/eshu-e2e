@@ -1,8 +1,8 @@
-// Declarative catalog for the private/live console gate. Keep browser execution
-// and evaluation in their own modules so this inventory remains easy to audit
-// against App.tsx and the sidebar navigation.
+// Declarative catalog for the private/live console gate. Aligned to the
+// six v2 Console workspaces in src/appRoutePaths.ts (vendored from
+// eshu-console): missingProductionRoutePaths and unknownRoutePaths over
+// this catalog must both stay empty, which the parity test asserts.
 
-import { APP_ROUTE_PATHS } from "../appRoutePaths";
 import { primaryConsoleRoutes } from "./consoleRouteCatalogPrimaryRoutes";
 import { secondaryConsoleRoutes } from "./consoleRouteCatalogSecondaryRoutes";
 import type { ConsoleRoute, NetworkAllowRule } from "./consoleRouteCatalogTypes";
@@ -21,26 +21,11 @@ export type {
   WorkflowTab,
 } from "./consoleRouteCatalogTypes";
 
-// Every entry is a real route enumerated from upstream console src/App.tsx.
-// Parameterized routes are exercised through their base listing route.
 const routeCatalog: readonly ConsoleRoute[] = [...primaryConsoleRoutes, ...secondaryConsoleRoutes];
-
-const parameterizedCoverage: Readonly<Record<string, readonly string[]>> = {
-  [APP_ROUTE_PATHS.repositories]: [
-    APP_ROUTE_PATHS.repositories,
-    APP_ROUTE_PATHS.repositorySource,
-    APP_ROUTE_PATHS.workspace,
-  ],
-  [APP_ROUTE_PATHS.incidents]: [APP_ROUTE_PATHS.incidents, APP_ROUTE_PATHS.incidentContext],
-  [APP_ROUTE_PATHS.vulnerabilities]: [
-    APP_ROUTE_PATHS.vulnerabilities,
-    APP_ROUTE_PATHS.vulnerabilityDetail,
-  ],
-};
 
 export const consoleRoutes: readonly ConsoleRoute[] = routeCatalog.map((route) => ({
   ...route,
-  productionPaths: route.productionPaths ?? parameterizedCoverage[route.path] ?? [route.path],
+  productionPaths: route.productionPaths ?? [route.path],
 }));
 
 // Only the exact browser-session fallback handshake is justified. The route

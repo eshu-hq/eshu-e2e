@@ -1,9 +1,9 @@
 {
-  "$schema_note": "Pinned catalog-sweep policy in the exact SweepPolicy shape authMcpE2ECatalogSweep.ts loads (disclosurePattern/disclosureFlags/rows). Replaces the drifted Go-test derivation (upstream internal/query/toolcatalog, TestCatalogSweepPolicy): that package/test no longer exists upstream (verified at cdeaa674bd; the test now lives at go/internal/apicontract/toolcatalog as TestCatalogSweepDisclosurePatternCompiles only).",
+  "$schema_note": "Pinned catalog-sweep policy in the exact SweepPolicy shape authMcpE2ECatalogSweep.ts loads (disclosurePattern/disclosureFlags/rows). Replaces the drifted Go-test derivation (upstream internal/query/toolcatalog, TestCatalogSweepPolicy): that package/test no longer exists upstream (verified at cdeaa674bd; the test now lives at go/internal/runtime/apicontract/toolcatalog as TestCatalogSweepDisclosurePatternCompiles only).",
   "source": {
     "repo": "eshu-hq/eshu",
-    "commit": "cdeaa674bd",
-    "path": "go/internal/apicontract/toolcatalog/tools.generated.json",
+    "commit": "2c10aea644294557bc352f19fc8888d2eacd3903",
+    "path": "go/internal/runtime/apicontract/toolcatalog/tools.generated.json",
     "artifact_version": "v2",
     "tool_count": 221
   },

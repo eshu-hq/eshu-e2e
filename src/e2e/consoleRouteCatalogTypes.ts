@@ -2,6 +2,7 @@ export interface ConsoleRoute {
   readonly path: string;
   readonly label: string;
   readonly area: RouteArea;
+  readonly workspace?: RouteArea;
   readonly authMode?: ConsoleAuthMode;
   readonly productionPaths?: readonly string[];
   readonly workflow?: RouteWorkflowSpec;
@@ -222,16 +223,15 @@ export type RouteWorkflowSpec = WorkflowGuards &
       }
   );
 
+// v2 Console workspaces (src/appRoutePaths.ts WorkspaceId). Legacy deep
+// links resolve to a workspace via workspaceForPathname, so the live gate
+// walks the six workspace landings rather than retired v1 paths.
 export type RouteArea =
-  | "dashboard"
+  | "atlas"
+  | "services"
   | "repositories"
-  | "service"
-  | "graph"
-  | "cloud"
-  | "observability"
-  | "operations"
   | "security"
-  | "ask"
+  | "infra"
   | "system";
 
 export interface NetworkAllowRule {

@@ -5,6 +5,7 @@ go 1.26.12
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/crewjam/saml v0.6.5
+	github.com/eshu-hq/eshu-sdk/runtimecontract v0.5.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/russellhaering/goxmldsig v1.6.1
 	golang.org/x/oauth2 v0.36.0
