@@ -15,29 +15,62 @@ describe("consoleRouteCatalog (v2 parity)", () => {
   });
 });
 
-// Mirrors eshu-console@main specs/console-feature-map.v1.yaml: catalog_workflow
-// id, visible invariants, and the non-auth invariant request per workspace.
-// The endpoint itself must come from src/api/liveWorkspaces.ts (issued on the
-// workspace landing, not only after a selection).
+// Mirrors eshu-console@main specs/console-feature-map.v1.yaml and
+// src/api/liveWorkspaces.ts / src/App.tsx: each workspace's catalog_workflow
+// id, populated-only surface selector (never always-present shell selectors
+// like .page-shell or .source-pill.src-connected that would short-circuit
+// anySelectors and hide emptyStates), and unconditional landing endpoint
+// ownership (bootstrap for top-level Atlas, route for lazy workspaces).
 const V2_WORKSPACES: Readonly<
-  Record<string, { readonly workflowId: string; readonly landingEndpoint: string }>
+  Record<
+    string,
+    {
+      readonly workflowId: string;
+      readonly populatedSelector: string;
+      readonly landingEndpoint: string;
+      readonly landingPhase: "bootstrap" | "route";
+    }
+  >
 > = {
-  "/": { workflowId: "atlas-3d-globe-and-blast-graph", landingEndpoint: "/api/v0/ecosystem/overview" },
-  "/services": { workflowId: "service-story-dossier-and-export", landingEndpoint: "/api/v0/catalog" },
+  "/": {
+    workflowId: "atlas-3d-globe-and-blast-graph",
+    populatedSelector: ".page-shell .globe-canvas",
+    landingEndpoint: "/api/v0/ecosystem/overview",
+    landingPhase: "bootstrap",
+  },
+  "/services": {
+    workflowId: "service-story-dossier-and-export",
+    populatedSelector: ".workspace-scroll .hero-card",
+    landingEndpoint: "/api/v0/catalog",
+    landingPhase: "route",
+  },
   "/repositories": {
     workflowId: "repositories-search-and-filters",
+    populatedSelector: ".workspace-scroll .data-table tbody tr",
     landingEndpoint: "/api/v0/repositories",
+    landingPhase: "route",
   },
   "/security": {
     workflowId: "security-command-and-cve-correlation",
+    populatedSelector: '[aria-label="Security workbench sections"]',
     landingEndpoint: "/api/v0/security/posture",
+    landingPhase: "route",
   },
   "/infra": {
     workflowId: "infra-k8s-containers-replatforming",
+    populatedSelector: ".workspace-scroll .data-table tbody tr",
     landingEndpoint: "/api/v0/kubernetes/resources",
+    landingPhase: "route",
   },
-  "/system": { workflowId: "system-pipeline-and-oncall", landingEndpoint: "/api/v0/status/operations" },
+  "/system": {
+    workflowId: "system-pipeline-and-oncall",
+    populatedSelector: '[aria-label="System and operations sections"]',
+    landingEndpoint: "/api/v0/status/operations",
+    landingPhase: "route",
+  },
 };
+
+const SHELL_ONLY_SELECTORS = [".page-shell", ".source-pill.src-connected"] as const;
 
 const RETIRED_V1 = [
   "dashboard-atlas-panel",
@@ -84,18 +117,31 @@ function workflowResponses(route: (typeof consoleRoutes)[number]): {
 }
 
 describe("v2 workspace workflow specs (eshu-console@main)", () => {
-  it("names the feature-map workflow, shell invariants, and landing endpoint per workspace", () => {
+  it("names populated workspace selectors, never shell-only selectors, and pins bootstrap vs route ownership", () => {
     for (const route of consoleRoutes) {
       const expected = V2_WORKSPACES[route.path];
       expect(expected, route.path).toBeDefined();
       expect(route.workflow?.kind, route.path).toBe("state");
       expect(route.workflow?.id, route.path).toBe(expected?.workflowId);
-      if (!route.workflow || route.workflow.kind !== "state") continue;
-      expect(route.workflow.anySelectors, route.path).toContain(".page-shell");
-      expect(route.workflow.anySelectors, route.path).toContain(".source-pill.src-connected");
+      if (!route.workflow || route.workflow.kind !== "state" || !expected) continue;
+      for (const shellSelector of SHELL_ONLY_SELECTORS) {
+        expect(route.workflow.anySelectors, route.path).not.toContain(shellSelector);
+      }
+      expect(route.workflow.anySelectors, route.path).toEqual([expected.populatedSelector]);
       const { routePaths, bootstrapPaths } = workflowResponses(route);
       expect(bootstrapPaths, route.path).toContain("/api/v0/auth/browser-session");
-      expect(routePaths, route.path).toContain(expected?.landingEndpoint);
+      if (expected.landingPhase === "bootstrap") {
+        expect(bootstrapPaths, route.path).toContain(expected.landingEndpoint);
+        expect(routePaths, route.path).toEqual([]);
+      } else {
+        expect(routePaths, route.path).toContain(expected.landingEndpoint);
+      }
+    }
+
+    const security = consoleRoutes.find((route) => route.path === "/security");
+    expect(security?.workflow?.kind).toBe("state");
+    if (security?.workflow?.kind === "state") {
+      expect(security.workflow.retainedDataRequiredResponses ?? []).toEqual([]);
     }
   });
 

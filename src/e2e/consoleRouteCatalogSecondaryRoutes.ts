@@ -15,18 +15,14 @@ export const secondaryConsoleRoutes: readonly ConsoleRoute[] = [
     label: "Infra",
     area: "infra",
     workspace: "infra",
-    // InfraK8sWorkspace renders .workspace-scroll > .hero-title plus the tab
-    // list labelled "Infrastructure sections"; fetchLiveInfraWorkbench
-    // issues the six GETs below (cloud inventory is the summary read, never
-    // the bare /api/v0/cloud/resources list).
+    // InfraK8sWorkspace renders workload table rows
+    // (.workspace-scroll .data-table tbody tr) when Kubernetes workloads are
+    // present, mutually exclusive with the empty-filter .panel-card.
+    // fetchLiveInfraWorkbench issues the six GETs below (cloud inventory is
+    // the summary read, never the bare /api/v0/cloud/resources list).
     workflow: liveState(
       "infra-k8s-containers-replatforming",
-      [
-        ".page-shell",
-        ".source-pill.src-connected",
-        ".workspace-scroll .hero-title",
-        '[aria-label="Infrastructure sections"]',
-      ],
+      [".workspace-scroll .data-table tbody tr"],
       ["Live infrastructure endpoints unavailable:"],
       [
         {
@@ -61,17 +57,11 @@ export const secondaryConsoleRoutes: readonly ConsoleRoute[] = [
     label: "System",
     area: "system",
     workspace: "system",
-    // SystemWorkspace renders .workspace-scroll > .hero-title plus the tab
-    // list labelled "System and operations sections";
-    // fetchLiveSystemWorkbench issues the five GETs below.
+    // SystemWorkspace renders the tab list labelled "System and operations
+    // sections"; fetchLiveSystemWorkbench issues the five GETs below.
     workflow: liveState(
       "system-pipeline-and-oncall",
-      [
-        ".page-shell",
-        ".source-pill.src-connected",
-        ".workspace-scroll .hero-title",
-        '[aria-label="System and operations sections"]',
-      ],
+      ['[aria-label="System and operations sections"]'],
       ["Live system operations unavailable:"],
       [],
       {
