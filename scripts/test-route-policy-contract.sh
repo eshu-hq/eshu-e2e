@@ -19,6 +19,14 @@ done
 [[ -s "${policy}" ]] || { echo "FAIL: route-policy contract missing: ${policy}" >&2; exit 1; }
 [[ -s "${disclosure}" ]] || { echo "FAIL: disclosure contract missing: ${disclosure}" >&2; exit 1; }
 
+# Provenance must name the current upstream artifact location and pin.
+jq -e '
+  (.source.path == "go/internal/runtime/apicontract/toolcatalog/tools.generated.json") and
+  (.source.commit | type == "string" and length >= 7) and
+  (.source.tool_count == 221) and
+  (.source.artifact_version == "v2")
+' "${policy}" >/dev/null || { echo "FAIL: route-policy source provenance is stale" >&2; exit 1; }
+
 jq -e . "${policy}" >/dev/null || { echo "FAIL: route-policy contract is not valid JSON" >&2; exit 1; }
 jq -e . "${disclosure}" >/dev/null || { echo "FAIL: disclosure contract is not valid JSON" >&2; exit 1; }
 
