@@ -300,9 +300,7 @@ if source_commit:
     source["commit"] = source_commit
 source.update(
     {
-        "path": existing_source.get(
-            "path", "go/internal/apicontract/toolcatalog/tools.generated.json"
-        ),
+        "path": "go/internal/runtime/apicontract/toolcatalog/tools.generated.json",
         "artifact_version": artifact.get("version"),
         "tool_count": len(artifact["tools"]),
     }

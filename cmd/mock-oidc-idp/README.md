@@ -11,11 +11,7 @@ counterparty for the SSO login flow, so those suites can prove Eshu's
 ## Ownership boundary
 
 This binary owns exactly four synthetic OIDC endpoints and one static signing
-key. It does not own OIDC client behavior (that is
-`go/internal/oidclogin/connector.go`, `NewOIDCConnector`), provider-config
-storage or the group-to-role mapping (`go/internal/oidclogin/db_provider_config.go`,
-`go/internal/query/admin_provider_config_*.go`), or browser session issuance
-(`go/internal/query/oidc_login_handler.go`). It has no client registry, no
+key. It does not own OIDC client behaviour, provider-config storage, the group-to-role mapping, or browser session issuance — those live in the Eshu API's OIDC login contract. It has no client registry, no
 persistence, and no credential check: every `/authorize` call gets the one
 identity this process was started with.
 
@@ -40,7 +36,7 @@ Environment variables read by `configFromEnv` (`main.go`):
 | `MOCK_OIDC_SUBJECT` | no | `member-user-1` | The `sub` claim of the minted ID token. |
 | `MOCK_OIDC_EMAIL` | no | `member.user@example.test` | The `email` claim. |
 | `MOCK_OIDC_GROUPS` | no | `member` | Comma-separated group claim values. |
-| `MOCK_OIDC_GROUP_CLAIM` | no | `groups` | The claim name carrying the group list, matching the default `GroupsClaim` `oidclogin.ResolveSealedProviderConfig` assigns a DB-backed provider config. |
+| `MOCK_OIDC_GROUP_CLAIM` | no | `groups` | The claim name carrying the group list, matching the default `GroupsClaim` the Eshu API's sealed provider-config resolver assigns a DB-backed provider config. |
 | `MOCK_OIDC_ACCESS_TOKEN_JWT` | no | `false` | When `true`/`1`, every `/token` response's `access_token` is a signed JWT (see below) even when the request carries no RFC 8707 `resource` parameter. |
 | `MOCK_OIDC_ACCESS_TOKEN_AUDIENCE` | no | none | Fallback `aud` claim for a JWT access token when neither `/authorize` nor `/token` carried a `resource` value. |
 | `MOCK_OIDC_ACCESS_TOKEN_TTL_SECONDS` | no | `600` | Lifetime of a minted JWT access token. A short value (e.g. `1`) drives a deterministic expired-token E2E probe. |
@@ -57,15 +53,13 @@ a signed RS256 JWT access token: `iss` = this IdP's issuer, `aud` = the
 `resource` value (falling back to `MOCK_OIDC_ACCESS_TOKEN_AUDIENCE`), `sub`/
 `email`/the configured group claim = the configured synthetic identity, `exp`
 = now + `MOCK_OIDC_ACCESS_TOKEN_TTL_SECONDS`. This is what
-`go/internal/oidcbearer`'s `Resolver` validates for MCP OAuth bearer calls
+the Eshu API's OIDC bearer resolver validates for MCP OAuth bearer calls
 (`server.go`'s `mintAccessToken`/`signAccessToken`).
 
 ## Telemetry
 
 The binary does not register OTEL providers or `eshu_dp_*` metrics; it logs
-through the standard library `log/slog` package to stderr. This matches the
-`admin-status` CLI's precedent (`go/cmd/admin-status`): a synthetic test
-fixture with no database and no production telemetry contract does not need
+through the standard library `log/slog` package to stderr. A synthetic test fixture with no database and no production telemetry contract does not need
 the runtime OTEL bootstrap.
 
 ## Gotchas / invariants
@@ -95,8 +89,6 @@ observability contract.
 ## Related docs
 
 - Docker Compose deployment: `docs/run-locally/docker-compose.md` in the sibling `eshu-hq/eshu-deploy` repo (the Compose stack that runs this mock lives there, not in this repo)
-- `go/internal/oidclogin/README.md` — the production OIDC login service this
-  binary's output is verified against
-- `go/internal/oidclogin/db_provider_config.go` — the DB-backed
-  `ProviderConfig` shape (`issuer`, `client_id`, `group_claim`,
-  `redirect_url`) this mock IdP's discovery/token/jwks output must satisfy
+- The Eshu API's OIDC login contract — the DB-backed provider-config shape
+  (`issuer`, `client_id`, `group_claim`, `redirect_url`) this mock IdP's
+  discovery, token, and JWKS output must satisfy

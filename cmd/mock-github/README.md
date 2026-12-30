@@ -4,19 +4,16 @@
 
 `mock-github` is a minimal, self-contained stand-in for github.com's OAuth2
 web-application flow and REST identity endpoints. It exists only to give the
-F-9 auth-mcp E2E stack a deterministic, credential-free GitHub
+auth/MCP E2E stack a deterministic, credential-free GitHub
 counterparty, so that suite can prove Eshu's `githublogin` package end-to-end
 without depending on a live GitHub App or GitHub Enterprise Server instance.
 
 ## Ownership boundary
 
 This binary owns exactly the endpoint set
-`go/internal/githublogin/connector.go`'s `githubConnector` calls, plus the
+the Eshu API's GitHub login connector calls, plus the
 unauthenticated reachability probe the admin console's Test-connection
-button uses. It does not own GitHub OAuth client behavior (that is
-`connector.go`), provider-config storage or the org/team-to-role mapping
-(`go/internal/githublogin/db_provider_config.go`,
-`go/internal/query/admin_provider_config_*.go`), or browser session issuance.
+button uses. It does not own GitHub OAuth client behaviour, provider-config storage, the org/team-to-role mapping, or browser session issuance — those live in the Eshu API.
 It has no client registry, no persistence, and no credential check: every
 login gets the one identity this process was started with.
 
@@ -57,35 +54,28 @@ production telemetry contract does not need the runtime OTEL bootstrap.
 - single identity, no login form: `/login/oauth/authorize` redirects to
   `redirect_uri` immediately with a fresh one-time code
 - `/login/oauth/access_token` ALWAYS returns HTTP 200, even for an unknown or
-  reused code — it responds with a non-empty `error` field instead, matching
-  real GitHub's documented behavior (`githubTokenResponse` in
-  `connector.go`). `githubConnector.Exchange` treats the `error` field, not
-  the status code, as the failure signal.
+  reused code — it responds with a non-empty `error` field instead, matching real GitHub's documented behaviour. The Eshu API's GitHub connector treats the `error` field, not the status code, as the failure signal.
 - `GET /user`, `/user/emails`, `/user/memberships/orgs`, and `/user/teams`
   all require `Authorization: Bearer mock-github-token` (the one fixed opaque
   token every successful exchange returns) and 401 otherwise
 - `GET /user/memberships/orgs` and `GET /user/teams` return their fixture
   data only on page 1 (or when `page` is unset); any later page is empty, so
-  `connector.go`'s pagination loop naturally terminates after one page
+  the connector's pagination loop naturally terminates after one page
 - `GET /` requires no authentication, matching real `api.github.com`'s root
-  and `provider_connection_test_probe.go`'s `probeAPIRoot`
+  and the Eshu API's provider connection-test probe
 - issued codes are one-time use, held in an in-memory map guarded by a mutex;
   restarting the process discards all outstanding codes
 
 ## Performance & observability evidence
 
 This binary is a **test-only** mock GitHub counterparty: it is built solely
-for the F-9 auth-mcp E2E stack (`docker-compose.e2e.yaml`) and is
+for the auth/MCP E2E stack (`docker-compose.e2e.yaml`) and is
 deliberately kept out of the released production image, mirroring
 `mock-oidc-idp`.
 
 ## Related docs
 
 - Docker Compose deployment: `docs/run-locally/docker-compose.md` in the sibling `eshu-hq/eshu-deploy` repo (the Compose stack that runs this mock lives there, not in this repo)
-- `go/internal/githublogin/README.md` — the production GitHub login service
-  this binary's output is verified against
-- `go/internal/githublogin/connector.go` — the exact endpoint set and response
+- The Eshu API's GitHub login contract — the endpoint set and response
   shapes (`githubUser`, `githubEmail`, `githubOrgMembership`, `githubTeam`)
   this mock's handlers satisfy
-- `go/internal/githublogin/provider_connection_test_probe.go` — the
-  reachability probe `GET /` satisfies

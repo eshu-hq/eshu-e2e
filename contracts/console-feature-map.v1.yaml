@@ -1,0 +1,156 @@
+# Vendored upstream Console feature map.
+# source_repo: eshu-hq/eshu-console
+# source_path: specs/console-feature-map.v1.yaml
+# source_commit: ed998726677311ca7799a68f94edebe849e47ae1
+# refresh: scripts/refresh-console-feature-map.sh <eshu-console-checkout>
+#
+# Console feature map: one entry per production route in
+# src/appRoutePaths.ts (APP_ROUTE_PATHS).
+#
+# YAML in JSON syntax plus full-line comments, so it parses without a YAML
+# dependency. src/e2e/featureMap.ts validates the shape; unknown keys are
+# errors. src/e2e/featureMap.test.ts fails on any route drift.
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "atlas",
+      "name": "Knowledge Atlas",
+      "route": "/",
+      "entry": "/",
+      "catalog_workflow": "atlas-3d-globe-and-blast-graph",
+      "interactions": [
+        {
+          "action": "click",
+          "target": "role=radio[name=\"Blast Graph\"]",
+          "purpose": "Switch the atlas canvas to the 2D service blast-radius graph"
+        },
+        {
+          "action": "click",
+          "target": "role=radio[name=\"Table\"]",
+          "purpose": "Switch the atlas canvas to the tabular fleet view"
+        },
+        {
+          "action": "click",
+          "target": "role=radio[name=\"3D Globe\"]",
+          "purpose": "Return to the interactive 3D knowledge globe"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/ecosystem/overview"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "atlas" }
+    },
+    {
+      "id": "services",
+      "name": "Service Story Dossier",
+      "route": "/services",
+      "entry": "/services",
+      "catalog_workflow": "service-story-dossier-and-export",
+      "interactions": [
+        {
+          "action": "click",
+          "target": "role=button[name=\"Export MD\"]",
+          "purpose": "Verify dossier markdown export control"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/catalog"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "services" }
+    },
+    {
+      "id": "repositories",
+      "name": "Repositories Hub",
+      "route": "/repositories",
+      "entry": "/repositories",
+      "catalog_workflow": "repositories-search-and-filters",
+      "interactions": [
+        {
+          "action": "click",
+          "target": "role=button[name=\"Has Workloads\"]",
+          "purpose": "Filter repositories to those with attached workloads"
+        },
+        {
+          "action": "click",
+          "target": "role=button[name=\"Has Workloads\"]",
+          "purpose": "Clear the workload repository filter"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/repositories"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "repositories" }
+    },
+    {
+      "id": "security",
+      "name": "Security Command & CVE Correlation",
+      "route": "/security",
+      "entry": "/security",
+      "catalog_workflow": "security-command-and-cve-correlation",
+      "interactions": [
+        {
+          "action": "click",
+          "target": "role=tab[name*=\"Vulnerability Search\"]",
+          "purpose": "Open vulnerability search tab"
+        },
+        {
+          "action": "click",
+          "target": "role=tab[name*=\"CVE Correlation\"]",
+          "purpose": "Open the 5-column CVE correlation explainer"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/security/posture"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "security" }
+    },
+    {
+      "id": "infra",
+      "name": "Containers, Kubernetes & Cloud",
+      "route": "/infra",
+      "entry": "/infra",
+      "catalog_workflow": "infra-k8s-containers-replatforming",
+      "interactions": [
+        {
+          "action": "click",
+          "target": "role=tab[name*=\"Cloud Fleet\"]",
+          "purpose": "Switch to cloud fleet and drift tab"
+        },
+        {
+          "action": "click",
+          "target": "role=tab[name=\"Replatforming\"]",
+          "purpose": "Switch to replatforming readiness tab"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/kubernetes/resources"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "infra" }
+    },
+    {
+      "id": "system",
+      "name": "System, Pipeline & On-Call",
+      "route": "/system",
+      "entry": "/system",
+      "catalog_workflow": "system-pipeline-and-oncall",
+      "interactions": [
+        {
+          "action": "observe",
+          "target": ".page-shell",
+          "purpose": "Inspect pipeline readiness, queue truth, and deduplicated on-call rows"
+        }
+      ],
+      "invariants": {
+        "visible": [".page-shell", ".source-pill.src-connected"],
+        "requests": ["GET /api/v0/auth/browser-session", "GET /api/v0/status/operations"]
+      },
+      "capture": { "target": ".page-shell", "artifact": "system" }
+    }
+  ]
+}

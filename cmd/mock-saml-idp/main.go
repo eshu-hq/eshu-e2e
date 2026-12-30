@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/eshu-hq/eshu-e2e/internal/buildinfo"
+	"github.com/eshu-hq/eshu-sdk/runtimecontract/buildinfo"
 )
 
 const (

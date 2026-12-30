@@ -2,6 +2,7 @@ export interface ConsoleRoute {
   readonly path: string;
   readonly label: string;
   readonly area: RouteArea;
+  readonly workspace?: RouteArea;
   readonly authMode?: ConsoleAuthMode;
   readonly productionPaths?: readonly string[];
   readonly workflow?: RouteWorkflowSpec;
@@ -213,25 +214,21 @@ export type RouteWorkflowSpec = WorkflowGuards &
         readonly tabs: readonly WorkflowTab[];
         readonly followLink?: WorkflowFollowLink;
       }
-    | {
-        readonly id: string;
-        readonly kind: "repositoryDetails";
-        readonly sourceLinkSelector: string;
-        readonly sourceOutcomeSelector: string;
-        readonly workspaceOutcomeSelector: string;
-      }
   );
+// The v1 "repositoryDetails" kind is retired with the v1 catalog: the v2
+// Repositories workspace renders repository detail in place and has no
+// /source sub-route or source link, so its landing is a plain "state" spec
+// (src/e2e/consoleRouteCatalogPrimaryRoutes.ts).
 
+// v2 Console workspaces (src/appRoutePaths.ts WorkspaceId). Legacy deep
+// links resolve to a workspace via workspaceForPathname, so the live gate
+// walks the six workspace landings rather than retired v1 paths.
 export type RouteArea =
-  | "dashboard"
+  | "atlas"
+  | "services"
   | "repositories"
-  | "service"
-  | "graph"
-  | "cloud"
-  | "observability"
-  | "operations"
   | "security"
-  | "ask"
+  | "infra"
   | "system";
 
 export interface NetworkAllowRule {
@@ -252,7 +249,9 @@ export function liveState(
     id,
     kind: "state",
     anySelectors,
-    forbiddenSelectors: [".src-err", ".async-guard-error"],
+    // Rendered only while the v2 Console is still probing the browser
+    // session (eshu-console src/App.tsx); a settled live route never shows it.
+    forbiddenSelectors: [".source-pill.src-connecting"],
     forbiddenTexts,
     emptyStates,
     requiredResponses: responseOwnership.route,

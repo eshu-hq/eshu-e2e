@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+# Note: docker/mock-*.Dockerfile declare base images via global ARGs
+# (FROM ${ESHU_*_IMAGE}) pinned by digest to mirror upstream eshu Dockerfiles;
+# Dependabot's default Docker parser skips ARG-indirected FROM lines without
+# the :docker_global_args experiment, so base images are refreshed explicitly.
