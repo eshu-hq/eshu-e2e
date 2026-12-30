@@ -24,11 +24,6 @@ updates:
       github-actions:
         patterns:
           - "*"
-  - package-ecosystem: docker
-    directory: /docker
-    schedule:
-      interval: weekly
-    groups:
-      docker-dependencies:
-        patterns:
-          - "*"
+# Note: docker/ holds mock-*.Dockerfile files rather than standard Dockerfile
+# filenames, which Dependabot's docker ecosystem does not auto-discover; base
+# images there are pinned and refreshed explicitly rather than via a dead stanza.
