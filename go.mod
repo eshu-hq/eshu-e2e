@@ -7,8 +7,8 @@ require (
 	github.com/crewjam/saml v0.6.5
 	github.com/eshu-hq/eshu-sdk/runtimecontract v0.6.1
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/russellhaering/goxmldsig v1.6.1
-	golang.org/x/oauth2 v0.36.0
+	github.com/russellhaering/goxmldsig v1.6.2
+	golang.org/x/oauth2 v0.38.0
 )
 
 require (
